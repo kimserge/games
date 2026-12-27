@@ -31,7 +31,7 @@ button:disabled { opacity: .5; cursor: default; }
 .cal button { padding: 0; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 form { max-width: 420px; }
 #msg { min-height: 1.5em; font-weight: 600; }
-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 1.2rem; position: sticky; top: 0; background: Canvas; padding: 8px 0; z-index: 1; }
+nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 1.2rem; position: sticky; top: 0; background: Canvas; padding: 8px 0; z-index: 1; }
 nav button { padding: 6px 2px; font-size: .92rem; }
 nav button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 section h2:first-child { margin-top: 0; }
@@ -58,6 +58,14 @@ form select { width: 100%; }
 .side input[readonly] { opacity: .7; }
 #game details { margin: 14px 0; }
 #game summary { font-size: 1rem; }
+#cur { margin: 0 0 1.2rem; }
+#cur select { width: 100%; font-weight: 600; }
+.card { display: block; width: 100%; text-align: left; margin-bottom: 10px; padding: 12px 14px; border-left: 6px solid #14396b; }
+.card.on { border-color: var(--accent); }
+.card b { font-size: 1.1rem; }
+.card small { display: block; opacity: .8; }
+#pick label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+#pick input { width: 22px; min-height: 22px; height: 22px; accent-color: var(--accent); }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -67,13 +75,17 @@ form select { width: 100%; }
 <nav role="tablist">
   <button role="tab" data-tab="table" aria-selected="true">Таблица</button>
   <button role="tab" data-tab="calendar" aria-selected="false">Календарь</button>
+  <button role="tab" data-tab="list" aria-selected="false">Турниры</button>
   <button role="tab" data-tab="game" aria-selected="false">+ Игра</button>
   <button role="tab" data-tab="team" aria-selected="false">+ Команда</button>
+  <button role="tab" data-tab="cup" aria-selected="false">+ Турнир</button>
 </nav>
 <p id="msg" role="status" hidden></p>
 
+<p id="cur"><label><small>Показать</small><select id="which"></select></label></p>
+
 <section id="t-table">
-  <h2>Итоговая таблица</h2>
+  <h2 id="ttitle">Итоговая таблица</h2>
   <div id="total">Загрузка…</div>
   <p><small>И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка. Матч: 3 тайма по 2 минуты.</small></p>
   <h2>По датам</h2>
@@ -90,6 +102,7 @@ form select { width: 100%; }
 <section id="t-game" hidden>
   <form id="game">
     <h2>Новая игра</h2>
+    <p><small id="gcup"></small></p>
     <p><input id="date" type="date" required aria-label="Дата" style="width:100%"></p>
     <div class="side"><select id="ta" aria-label="Первая команда"></select><input id="sa" type="number" min="0" max="999" inputmode="numeric" required placeholder="0" aria-label="Счёт: первая команда"></div>
     <div class="side"><select id="tb" aria-label="Вторая команда"></select><input id="sb" type="number" min="0" max="999" inputmode="numeric" required placeholder="0" aria-label="Счёт: вторая команда"></div>
@@ -109,15 +122,33 @@ form select { width: 100%; }
   </form>
 </section>
 
+<section id="t-list" hidden>
+  <h2>Все турниры</h2>
+  <div id="list"></div>
+</section>
+
+<section id="t-cup" hidden>
+  <form id="cup">
+    <h2>Новый турнир</h2>
+    <p><input id="cname" maxlength="40" required placeholder="Название турнира" aria-label="Название турнира" style="width:100%"></p>
+    <p><input id="cdate" type="date" required aria-label="Дата турнира" style="width:100%"></p>
+    <h3>Кто играет</h3>
+    <div id="pick"></div>
+    <p><input id="cnew" maxlength="200" placeholder="Новые команды через запятую" aria-label="Новые команды через запятую" style="width:100%"></p>
+    <button class="main">Создать турнир</button>
+  </form>
+</section>
+
 <script>
 // Новые игры и команды идут в Google Форму, а читаются из её таблицы ответов.
 // Старые игры лежат в data.json. Ошибочную запись удаляют в таблице ответов.
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLScAvmKDAElG9kRMLzzs1zjgMX8HK6GJHbp7b8PEZRezMKNxsQ/formResponse";
 const FIELD = "entry.48229586";
 const SHEET = "https://docs.google.com/spreadsheets/d/1tsUoi8xAQetyFaEkPMS-BinlRRZivfYPnfZ8nAajXpQ/gviz/tq?gid=2102286743&headers=1&tqx=out:csv";
+function saved() { try { return localStorage.getItem("cup"); } catch { return null; } }
 const EDIT = "https://docs.google.com/spreadsheets/d/1tsUoi8xAQetyFaEkPMS-BinlRRZivfYPnfZ8nAajXpQ/edit#gid=2102286743";
 const $ = id => document.getElementById(id);
-let base = { teams: [], games: [] }, data = base, lines = [], view = null, tab = "table", picked = null;
+let base = { name: "Сводная: все игры", teams: [], games: [] }, data = base, cups = [], known = [], current = saved(), lines = [], view = null, tab = "table", picked = null;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const day = d => new Date(d + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
@@ -158,13 +189,14 @@ const score = g => `${+g.sa}:${+g.sb}` + (g.p ? ` <span class="pp">(${g.p.map(([
 function dayHtml(d) {
   const list = data.games.filter(g => g.date === d);
   return table(list) + "<ul>" +
-    list.map(g => `<li>${esc(g.a)} – ${esc(g.b)} ${score(g)}</li>`).join("") + `</ul><p><a href="${EDIT}" target="_blank" rel="noopener"><small>Удалить или исправить игру</small></a></p>`;
+    list.map(g => `<li>${esc(g.a)} – ${esc(g.b)} ${score(g)}${g.cup && data.main ? `<br><small class="pp">${esc(g.cup)}</small>` : ""}</li>`).join("") + `</ul><p><a href="${EDIT}" target="_blank" rel="noopener"><small>Удалить или исправить игру</small></a></p>`;
 }
 function drawPicked() {
   $("picked").innerHTML = picked && data.games.some(g => g.date === picked) ? `<h3>${day(picked)}</h3>` + dayHtml(picked) : "<p>Нажмите на выделенный день, чтобы увидеть игры.</p>";
 }
 function show() {
-  for (const t of ["table", "calendar", "game", "team"]) $("t-" + t).hidden = t !== tab;
+  for (const t of ["table", "calendar", "list", "game", "team", "cup"]) $("t-" + t).hidden = t !== tab;
+  $("cur").hidden = tab === "list" || tab === "cup";
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
 }
 
@@ -179,6 +211,14 @@ function draw() {
   $("ta").innerHTML = $("tb").innerHTML = data.teams.map(t => `<option>${esc(t)}</option>`).join("");
   $("ta").value = data.teams.includes(a) ? a : data.teams[0];
   $("tb").value = data.teams.includes(b) ? b : data.teams[1];
+  $("which").innerHTML = cups.map(c => `<option>${esc(c.name)}</option>`).join("");
+  $("which").value = data.name;
+  $("ttitle").textContent = data.main ? "Сводная таблица" : "Итоговая таблица турнира";
+  $("gcup").textContent = data.main ? "Без турнира. Чтобы записать игру в турнир, выберите его выше." : "Игра попадёт в турнир «" + data.name + "» и в сводную.";
+  $("list").innerHTML = cups.map((c, i) => ({ c, i })).filter(x => !x.c.main).sort((x, y) => (y.c.date || "").localeCompare(x.c.date || "") || y.i - x.i).map(({ c, i }) =>
+    `<button class="card${c === data ? " on" : ""}" data-i="${i}"><b>${esc(c.name)}</b><small>${c.date ? day(c.date) + " · " : ""}Игр: ${c.games.length}</small><small>${esc(c.teams.join(", "))}</small></button>`).join("") || "<p>Турниров пока нет. Создайте первый во вкладке «+ Турнир».</p>";
+  const on = new Set([...document.querySelectorAll("#pick input:checked")].map(x => x.value));
+  $("pick").innerHTML = known.map(t => `<label><input type="checkbox" value="${esc(t)}"${on.has(t) ? " checked" : ""}>${esc(t)}</label>`).join("");
   names(); show();
 }
 function names() { $("na").textContent = $("ta").value; $("nb").textContent = $("tb").value; }
@@ -195,22 +235,48 @@ function csv(t) {
   }
   return rows;
 }
-// Строки: «команда | Утки» или «игра | 2026-12-27 | Гуси | Утки | 5:0 | 2:0, 1:0, 2:0»
+// Строки таблицы ответов:
+// турнир | Кубок | 2026-12-27 | Гуси, Утки
+// команда | Утки | Кубок
+// игра | 2026-12-27 | Гуси | Утки | 5:0 | 2:0, 1:0, 2:0 | Кубок
+// Сводная собирает все игры, с турниром и без. Нет строки турнира – нет и его игр.
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const isDate = d => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d || "");
 function merge() {
-  const d = { teams: [...base.teams], games: [...base.games] };
-  const team = n => { const f = d.teams.find(t => t.toLowerCase() === n.toLowerCase()); if (f) return f; d.teams.push(n); return n; };
+  known = [];
+  const add = (c, raw) => {
+    const n = raw.slice(0, 30);
+    let k = known.find(t => same(t, n)); if (!k) known.push(k = n);
+    if (!c.teams.includes(k)) c.teams.push(k);
+    return k;
+  };
   const pair = t => { const m = /^(\d{1,3}):(\d{1,3})$/.exec((t || "").trim()); return m && [+m[1], +m[2]]; };
-  for (const l of lines) {
-    const p = l.split("|").map(x => x.trim());
-    if (p[0] === "команда" && p[1]) team(p[1].slice(0, 30));
-    const sc = pair(p[4]);
-    if (p[0] !== "игра" || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(p[1]) || !p[2] || !p[3] || !sc) continue;
-    const g = { date: p[1], a: team(p[2].slice(0, 30)), b: team(p[3].slice(0, 30)), sa: sc[0], sb: sc[1] };
+  const main = { name: base.name, main: true, teams: [], games: [...base.games] };
+  base.teams.forEach(t => add(main, t));
+  cups = [main];
+  const rows = lines.map(l => l.split("|").map(x => x.trim()));
+  for (const p of rows) if (p[0] === "турнир" && p[1] && isDate(p[2]) && !cups.some(c => same(c.name, p[1]))) {
+    const c = { name: p[1].slice(0, 40), date: p[2], teams: [], games: [] };
+    (p[3] || "").split(",").map(x => x.trim()).filter(Boolean).forEach(t => add(c, t));
+    cups.push(c);
+  }
+  const cup = n => n ? cups.find(c => same(c.name, n)) : main;
+  for (const p of rows) {
+    if (p[0] === "команда" && p[1] && cup(p[2])) add(cup(p[2]), p[1]);
+    const sc = pair(p[4]), c = cup(p[6]);
+    if (p[0] !== "игра" || !c || !isDate(p[1]) || !p[2] || !p[3] || same(p[2], p[3]) || !sc) continue;
+    const g = { date: p[1], a: add(c, p[2]), b: add(c, p[3]), sa: sc[0], sb: sc[1] };
     const per = p[5] ? p[5].split(",").map(pair) : [];
     if (per.length === 3 && per.every(Boolean)) g.p = per;
-    if (g.a !== g.b) d.games.push(g);
+    if (!c.main) { g.cup = c.name; add(main, g.a); add(main, g.b); main.games.push(g); }
+    c.games.push(g);
   }
-  data = d;
+  known.forEach(t => add(main, t));
+  data = cups.find(c => c.name === current) || main;
+}
+function choose(n) {
+  current = n; try { localStorage.setItem("cup", n); } catch {}
+  view = picked = null; merge(); draw();
 }
 async function load() {
   const r = await fetch(SHEET + "&t=" + Date.now(), { cache: "no-store" });
@@ -237,12 +303,28 @@ async function send(line) {
   } catch { say("Нет связи. Попробуйте ещё раз."); return false; }
   finally { buttons.forEach(b => b.disabled = false); draw(); }
 }
-const clean = t => t.replace(/[|\s]+/g, " ").trim();
+const clean = t => t.replace(/[|,\s]+/g, " ").trim();
 
 $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); drawCalendar(); };
 $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); drawCalendar(); };
 $("cal").onclick = e => { const d = e.target.dataset.date; if (d) { picked = d; drawPicked(); } };
 document.querySelector("nav").onclick = e => { const t = e.target.dataset.tab; if (t) { tab = t; say(""); show(); } };
+$("which").onchange = e => choose(e.target.value);
+$("list").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { tab = "table"; choose(cups[b.dataset.i].name); } };
+$("cup").onsubmit = async e => {
+  e.preventDefault();
+  const n = clean($("cname").value);
+  const teams = [...[...document.querySelectorAll("#pick input:checked")].map(x => x.value), ...$("cnew").value.split(",").map(clean).filter(Boolean)]
+    .filter((t, i, all) => all.findIndex(x => same(x, t)) === i);
+  if (!n) return;
+  if (cups.some(c => same(c.name, n))) return say("Турнир с таким названием уже есть.");
+  if (teams.length < 2) return say("Выберите хотя бы две команды.");
+  if (await send(["турнир", n, $("cdate").value, teams.join(", ")].join(" | "))) {
+    $("cname").value = $("cnew").value = "";
+    document.querySelectorAll("#pick input").forEach(x => x.checked = false);
+    if (cups.some(c => c.name === n)) { tab = "table"; choose(n); }
+  }
+};
 const periods = x => [...document.querySelectorAll(".p" + x)];
 $("game").oninput = () => {
   names();
@@ -258,7 +340,7 @@ $("game").onsubmit = async e => {
   const g = { date: $("date").value, a: $("ta").value, b: $("tb").value, sa: +$("sa").value, sb: +$("sb").value };
   if ($("sa").readOnly) { const pb = periods("b"); g.p = periods("a").map((i, n) => [+i.value, +pb[n].value]); }
   if (g.a === g.b) return say("Выберите две разные команды.");
-  if (await send(["игра", g.date, g.a, g.b, `${g.sa}:${g.sb}`, ...(g.p ? [g.p.map(x => x.join(":")).join(", ")] : [])].join(" | "))) {
+  if (await send(["игра", g.date, g.a, g.b, `${g.sa}:${g.sb}`, g.p ? g.p.map(x => x.join(":")).join(", ") : "", data.main ? "" : data.name].join(" | ").replace(/[ |]+$/, ""))) {
     [...periods("a"), ...periods("b"), $("sa"), $("sb")].forEach(i => { i.value = ""; i.readOnly = false; });
     picked = g.date; drawPicked();
     view = new Date(+g.date.slice(0, 4), +g.date.slice(5, 7) - 1, 1); drawCalendar();
@@ -268,12 +350,12 @@ $("team").onsubmit = async e => {
   e.preventDefault();
   const n = clean($("name").value); if (!n) return;
   if (data.teams.some(t => t.toLowerCase() === n.toLowerCase())) return say("Такая команда уже есть.");
-  if (await send("команда | " + n)) $("name").value = "";
+  if (await send("команда | " + n + (data.main ? "" : " | " + data.name))) $("name").value = "";
 };
 
 (async () => {
-  $("date").value = iso(new Date());
-  const old = fetch("data.json", { cache: "no-store" }).then(r => r.json()).then(j => { base = j; merge(); });
+  $("date").value = $("cdate").value = iso(new Date());
+  const old = fetch("data.json", { cache: "no-store" }).then(r => r.json()).then(j => { base = { ...base, ...j }; merge(); });
   const [a, b] = await Promise.allSettled([old, load()]);
   merge(); draw();
   if (a.status === "rejected" || b.status === "rejected") say("Не все игры загрузились. Обновите страницу.");
