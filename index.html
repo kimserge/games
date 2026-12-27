@@ -37,7 +37,7 @@ button:disabled { opacity: .5; cursor: default; }
 .cal button { padding: 0; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 form { max-width: 420px; }
 #msg { min-height: 1.5em; font-weight: 600; }
-nav { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-bottom: 1.2rem; position: sticky; top: 0; background: Canvas; padding: 8px 0; z-index: 1; }
+nav { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-bottom: 1.2rem; padding: 8px 0; }
 nav button { padding: 6px 1px; font-size: clamp(.76rem, 3.5vw, .92rem); grid-column: span 4; }
 nav button:nth-child(-n+4) { grid-column: span 3; }
 nav button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
@@ -97,7 +97,43 @@ form select { width: 100%; }
 #best .sc { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 #best small { display: block; }
 #who { width: 100%; font-weight: 600; }
+#clock { position: relative; margin-bottom: 8px; border-radius: 14px; overflow: hidden; color: #fff; }
+#clock .hero { margin: 0; border-radius: 0; }
+#clock::after { content: ""; position: absolute; inset: 0; background: #060a10; opacity: .38; transition: opacity .5s; }
+#clock.run::after { opacity: .74; }
+#clock > :not(.hero) { z-index: 1; }
+#clock output { position: absolute; inset: 0 0 14%; display: grid; place-items: center; font: 800 clamp(5rem, 27vw, 12rem)/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: -.04em; color: #fff; text-shadow: 0 2px 18px #000c; pointer-events: none; }
+#clock.run output { color: #ffc93c; text-shadow: 0 0 28px #ffb30088; }
+#clock.last output { color: #ff5a4a; text-shadow: 0 0 28px #ff3b2faa; }
+#clock.end::after { background: #d3202f; opacity: .7; animation: horn .5s steps(2) 8; }
+#clock.end output { color: #fff; }
+@keyframes horn { 50% { opacity: .25; } }
+#ctl { position: absolute; left: 12px; right: 12px; bottom: 16px; display: flex; align-items: center; gap: 10px; }
+#ctl #go { margin-left: auto; order: 3; }
+#ctl #again { margin-left: auto; }
+#ctl #again:not([hidden]) ~ #go { margin-left: 0; }
+#clock button { border-color: #fff9; color: #fff; flex: none; background: #0b1018a8; }
+#mins { display: flex; }
+#mins button { padding: 4px 9px; font-size: .88rem; }
+#mins button:first-child { border-radius: 8px 0 0 8px; }
+#mins button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+#clock #mins button[aria-pressed=true] { background: #fff; color: #14202e; font-weight: 700; }
+#clock .rnd { width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+#clock .rnd svg { width: 24px; height: 24px; fill: currentColor; }
+#clock #go { background: #1f9d4d; border-color: #1f9d4d; }
+#clock.run #go { background: #d3202f; border-color: #d3202f; }
+#clock i { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: #ffc93c; transform-origin: left; }
+#clock.last i { background: #ff5a4a; }
+@media (prefers-reduced-motion: reduce) { #clock.end::after { animation: none; } }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 1rem; }
+.cal button.sel { background: #14396b; border-color: #14396b; }
+.cal .now { outline: 3px solid #2f9e5b; outline-offset: 1px; border-radius: 8px; opacity: 1; font-weight: 700; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 16px; }
+.key span { display: flex; align-items: center; gap: 6px; }
+.key b { width: 16px; height: 16px; border-radius: 5px; }
+.key .g { background: var(--accent); }
+.key .s { background: #14396b; }
+.key .n { border: 3px solid #2f9e5b; }
 #ren { margin-top: 2.4rem; }
 .top h1 { margin: 0; }
 .lang { display: flex; flex: none; }
@@ -113,7 +149,14 @@ footer span { padding: 6px 0; opacity: .75; }
 </head>
 <body>
 <div class="top"><h1>Гусиный хоккей</h1><div class="lang" id="lang"><button data-lang="ru" lang="ru" aria-label="Русский">РУС</button><button data-lang="fr" lang="fr" aria-label="Français">FR</button></div></div>
-<img class="hero" src="field.jpg" alt="Поле настольного хоккея">
+<div id="clock" role="group" aria-label="Таймер">
+  <img class="hero" src="field.jpg" alt="Поле настольного хоккея">
+  <output id="left" aria-live="off">2:00</output>
+  <div id="ctl"><div id="mins"><button data-m="2">2 мин</button><button data-m="5">5 мин</button></div>
+  <button class="rnd" id="again" aria-label="Сбросить таймер" hidden><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6l6 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+  <button class="rnd" id="go" aria-label="Запустить таймер"></button></div>
+  <i id="bar"></i>
+</div>
 <nav role="tablist">
   <button role="tab" data-tab="table" aria-selected="true">Таблица</button>
   <button role="tab" data-tab="calendar" aria-selected="false">Календарь</button>
@@ -146,6 +189,7 @@ footer span { padding: 6px 0; opacity: .75; }
   <h2>Календарь игр</h2>
   <div class="cal-head"><button id="prev" aria-label="Предыдущий месяц">‹</button><b id="month"></b><button id="next" aria-label="Следующий месяц">›</button></div>
   <div class="cal" id="cal"></div>
+  <p class="key"><span><b class="g"></b><small>есть игры</small></span><span><b class="s"></b><small>выбран</small></span><span><b class="n"></b><small>сегодня</small></span></p>
   <div id="picked"><p>Нажмите на выделенный день, чтобы увидеть игры.</p></div>
 </section>
 
@@ -209,12 +253,14 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "2.2", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "2.3", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
   "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Осталось сыграть": "Matchs à jouer", "Каждый с каждым минимум 2 раза, у всех одинаковое чётное число игр. Нажмите на пару, чтобы записать счёт.": "Chacun joue au moins 2 fois contre chacun, avec le même nombre pair de matchs pour tous. Touchez une paire pour noter le score.",
   "Осталось игр: %": "Matchs restants : %", "Всего у каждого: %": "Total par équipe : %", "Следующая игра": "Prochain match", "отдыхает:": "au repos :",
+  "есть игры": "matchs", "выбран": "choisi", "сегодня": "aujourd’hui",
+  "Таймер": "Chrono", "2 мин": "2 min", "5 мин": "5 min", "Сбросить таймер": "Remettre à zéro", "Запустить таймер": "Lancer le chrono", "Пауза": "Pause",
   "Лучшие": "Records", "Лучшие игры": "Meilleurs matchs", "Все команды": "Toutes les équipes", "против:": "contre", "Побед пока нет.": "Pas encore de victoire.",
   "До 10 побед, все турниры. Сначала самая большая разница, затем больше забитых.": "Jusqu’à 10 victoires, tous tournois confondus. D’abord le plus grand écart, puis le plus de buts marqués.",
   "Команды": "Équipes", "Изменить название": "Renommer une équipe", "Сохранить название": "Enregistrer le nom", "Команда для переименования": "Équipe à renommer", "+ Турнир": "+ Tournoi",
@@ -308,6 +354,77 @@ const SHEET = "https://docs.google.com/spreadsheets/d/1tsUoi8xAQetyFaEkPMS-BinlR
 function saved() { try { return localStorage.getItem("cup"); } catch { return null; } }
 const EDIT = "https://docs.google.com/spreadsheets/d/1tsUoi8xAQetyFaEkPMS-BinlRRZivfYPnfZ8nAajXpQ/edit#gid=2102286743";
 const $ = id => document.getElementById(id);
+// Таймер. Считаем по часам, а не по тикам, поэтому время не сбивается, если телефон отвлёкся.
+const clock = { mins: 2, left: 120000, until: 0, tick: 0, sec: -1, lock: null, audio: null };
+try { if (localStorage.getItem("mins") === "5") { clock.mins = 5; clock.left = 300000; } } catch {}
+const ICON = { go: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>', stop: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>' };
+const running = () => clock.until > 0;
+function drawClock() {
+  const full = clock.mins * 60000, ms = running() ? Math.max(0, clock.until - Date.now()) : clock.left, sec = Math.ceil(ms / 1000);
+  $("left").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  $("bar").style.transform = `scaleX(${ms / full})`;
+  $("clock").classList.toggle("run", running());
+  $("clock").classList.toggle("last", sec <= 10 && ms < full);
+  $("mins").hidden = running() || (ms > 0 && ms < full);
+  $("again").hidden = ms === full || ms === 0;
+  document.querySelectorAll("#mins button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === clock.mins));
+  const icon = running() ? "stop" : "go";
+  if ($("go").dataset.icon !== icon) { $("go").dataset.icon = icon; $("go").innerHTML = ICON[icon]; }
+  $("go").setAttribute("aria-label", t(running() ? "Пауза" : "Запустить таймер"));
+  return { ms, sec };
+}
+function beep(freqs, long, at = 0) {
+  const a = clock.audio; if (!a) return;
+  for (const f of freqs) {
+    const o = a.createOscillator(), g = a.createGain(), s = a.currentTime + at;
+    o.type = "sawtooth"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.3 / freqs.length, s + 0.03);
+    g.gain.setValueAtTime(0.3 / freqs.length, s + long * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, s + long);
+    o.connect(g).connect(a.destination); o.start(s); o.stop(s + long);
+  }
+}
+async function awake() { // пока идёт таймер, экран не гаснет
+  if (!running() || document.hidden || !navigator.wakeLock || (clock.lock && !clock.lock.released)) return;
+  try { const l = await navigator.wakeLock.request("screen"); if (running()) clock.lock = l; else l.release(); } catch {}
+}
+function halt() {
+  clearInterval(clock.tick); clock.until = 0;
+  if (clock.lock) { clock.lock.release().catch(() => {}); clock.lock = null; }
+}
+function step() {
+  const { ms, sec } = drawClock();
+  if (sec !== clock.sec && sec >= 1 && sec <= 3) beep([880], 0.12);
+  clock.sec = sec;
+  if (ms > 0) return;
+  const late = Date.now() - clock.until;
+  halt(); clock.left = 0; drawClock();
+  $("clock").classList.add("end");
+  if (late < 5000) { beep([233, 294, 349], 1.6); navigator.vibrate?.([500, 150, 700]); }
+}
+function startClock() {
+  $("clock").classList.remove("end");
+  if (clock.left <= 0) clock.left = clock.mins * 60000;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback"; // слышно и в беззвучном режиме iPhone
+    clock.audio ??= new (window.AudioContext || window.webkitAudioContext)(); clock.audio.resume();
+  } catch {}
+  clock.until = Date.now() + clock.left; clock.sec = -1;
+  clock.tick = setInterval(step, 100); awake(); drawClock();
+  $("clock").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function resetClock() { halt(); $("clock").classList.remove("end"); clock.left = clock.mins * 60000; drawClock(); }
+$("go").onclick = () => {
+  if (!running()) return startClock();
+  clock.left = Math.max(1, clock.until - Date.now()); halt(); drawClock();
+};
+$("again").onclick = resetClock;
+$("mins").onclick = e => {
+  const m = +e.target.dataset.m; if (!m) return;
+  clock.mins = m; try { localStorage.setItem("mins", m); } catch {}
+  resetClock();
+};
+document.addEventListener("visibilitychange", awake);
+
 let base = { name: "Сводная: все игры", teams: [], games: [] }, data = base, cups = [], known = [], current = saved(), lines = [], view = null, tab = "table", picked = null;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -340,7 +457,9 @@ function drawCalendar() {
   h += "<span></span>".repeat((new Date(y, m, 1).getDay() + 6) % 7);
   for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
     const date = `${y}-${pad(m + 1)}-${pad(d)}`, n = data.games.filter(g => g.date === date).length;
-    h += n ? `<button data-date="${date}" aria-label="${day(date)}, ${t("игр:")} ${n}">${d}</button>` : `<span>${d}</span>`;
+    const now = date === iso(new Date()), sel = date === picked;
+    const cls = [now && "now", sel && "sel"].filter(Boolean).join(" ");
+    h += n ? `<button class="${cls}" data-date="${date}" aria-pressed="${sel}"${now ? ' aria-current="date"' : ""} aria-label="${day(date)}, ${t("игр:")} ${n}">${d}</button>` : `<span class="${cls}"${now ? ' aria-current="date"' : ""}>${d}</span>`;
   }
   $("cal").innerHTML = h;
 }
@@ -365,7 +484,7 @@ function draw() {
   $("total").innerHTML = table(data.games, data.teams);
   const dates = [...new Set(data.games.map(g => g.date))].sort().reverse();
   $("days").innerHTML = dates.map(d => `<details id="d-${esc(d)}"${opened.has("d-" + d) ? " open" : ""}><summary>${day(d)}</summary>${dayHtml(d)}</details>`).join("");
-  if (!view) { const l = dates[0] ? new Date(dates[0] + "T12:00:00") : new Date(); view = new Date(l.getFullYear(), l.getMonth(), 1); }
+  if (!view) { const l = dates[0] ? new Date(dates[0] + "T12:00:00") : new Date(); view = new Date(l.getFullYear(), l.getMonth(), 1); picked ??= dates[0] || null; }
   drawCalendar(); drawPicked();
   const a = $("ta").value, b = $("tb").value;
   $("ta").innerHTML = $("tb").innerHTML = data.teams.map(x => `<option value="${esc(x)}">${esc(nm(x))}</option>`).join("");
@@ -569,7 +688,7 @@ const clean = t => t.replace(/[|,\/\s]+/g, " ").trim();
 
 $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); drawCalendar(); };
 $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); drawCalendar(); };
-$("cal").onclick = e => { const d = e.target.dataset.date; if (d) { picked = d; drawPicked(); } };
+$("cal").onclick = e => { const d = e.target.dataset.date; if (d) { picked = d; drawCalendar(); drawPicked(); } };
 document.querySelector("nav").onclick = e => { const t = e.target.dataset.tab; if (t) { tab = t; say(""); show(); } };
 $("which").onchange = e => choose(e.target.value);
 $("list").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { tab = "table"; choose(cups[b.dataset.i].name); } };
@@ -608,7 +727,7 @@ $("game").onsubmit = async e => {
   if (g.a === g.b) return say("Выберите две разные команды.");
   if (await send(["игра", g.date, g.a, g.b, `${g.sa}:${g.sb}`, g.p ? g.p.map(x => x.join(":")).join(", ") : "", data.main ? "" : data.name].join(" | ").replace(/[ |]+$/, ""))) {
     [...periods("a"), ...periods("b"), $("sa"), $("sb")].forEach(i => { i.value = ""; i.readOnly = false; });
-    picked = g.date; drawPicked();
+    picked = g.date; drawCalendar(); drawPicked();
     view = new Date(+g.date.slice(0, 4), +g.date.slice(5, 7) - 1, 1); drawCalendar();
   }
 };
@@ -672,6 +791,7 @@ function translate() {
   document.documentElement.lang = lang; document.title = t("Гусиный хоккей");
   document.querySelector("meta[name=apple-mobile-web-app-title]").content = lang === "fr" ? "Hockey" : "Хоккей";
   fixed.forEach(f => f());
+  drawClock();
   $("ver").textContent = `${t("Версия")} ${VERSION} · ${day(UPDATED)}`;
   document.querySelectorAll("#cnew .pair").forEach(p => p.querySelectorAll("span").forEach((x, i) => { x.textContent = t(i ? "По-французски" : "По-русски"); }));
   document.querySelectorAll("#lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
