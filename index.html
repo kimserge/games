@@ -31,8 +31,9 @@ button:disabled { opacity: .5; cursor: default; }
 .cal button { padding: 0; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 form { max-width: 420px; }
 #msg { min-height: 1.5em; font-weight: 600; }
-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 1.2rem; position: sticky; top: 0; background: Canvas; padding: 8px 0; z-index: 1; }
-nav button { padding: 6px 2px; font-size: .92rem; }
+nav { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-bottom: 1.2rem; position: sticky; top: 0; background: Canvas; padding: 8px 0; z-index: 1; }
+nav button { padding: 6px 1px; font-size: clamp(.76rem, 3.5vw, .92rem); grid-column: span 4; }
+nav button:nth-child(-n+4) { grid-column: span 3; }
 nav button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 section h2:first-child { margin-top: 0; }
 .per { display: grid; grid-template-columns: repeat(3, 1fr) 1.2fr; gap: 8px; margin: 8px 0 20px; }
@@ -74,6 +75,14 @@ form select { width: 100%; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .pair label { font-size: .85rem; }
 .pair input { width: 100%; font-size: 1rem; }
+#best { list-style: none; margin: 12px 0 0; padding: 0; }
+#best li { display: grid; grid-template-columns: 28px 76px minmax(0, 1fr); align-items: center; gap: 6px; padding: 10px; margin-bottom: 6px; border-radius: 10px; background: #dfeaf7; color: #14202e; }
+#best li:nth-child(1) { background: #ffd54a; }
+#best li:nth-child(2) { background: #cfd8e3; }
+#best li:nth-child(3) { background: #f0b184; }
+#best .sc { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+#best small { display: block; }
+#who { width: 100%; font-weight: 600; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 1rem; }
 #ren { margin-top: 2.4rem; }
 .top h1 { margin: 0; }
@@ -95,6 +104,7 @@ footer span { padding: 6px 0; opacity: .75; }
   <button role="tab" data-tab="table" aria-selected="true">Таблица</button>
   <button role="tab" data-tab="calendar" aria-selected="false">Календарь</button>
   <button role="tab" data-tab="list" aria-selected="false">Турниры</button>
+  <button role="tab" data-tab="best" aria-selected="false">Лучшие</button>
   <button role="tab" data-tab="game" aria-selected="false">+ Игра</button>
   <button role="tab" data-tab="team" aria-selected="false">Команды</button>
   <button role="tab" data-tab="cup" aria-selected="false">+ Турнир</button>
@@ -153,6 +163,13 @@ footer span { padding: 6px 0; opacity: .75; }
   <div id="list"></div>
 </section>
 
+<section id="t-best" hidden>
+  <h2>Лучшие игры</h2>
+  <select id="who" aria-label="Команда"></select>
+  <ol id="best"></ol>
+  <p><small>До 10 игр, все турниры. Сначала самая большая разница, затем больше забитых.</small></p>
+</section>
+
 <section id="t-cup" hidden>
   <form id="cup">
     <h2>Новый турнир</h2>
@@ -171,11 +188,13 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "1.2", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "1.3", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
-  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Команды": "Équipes", "Изменить название": "Renommer une équipe", "Сохранить название": "Enregistrer le nom", "Команда для переименования": "Équipe à renommer", "+ Турнир": "+ Tournoi",
+  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Лучшие": "Records", "Лучшие игры": "Meilleurs matchs", "Все команды": "Toutes les équipes", "против:": "contre", "Игр пока нет.": "Pas encore de match.",
+  "До 10 игр, все турниры. Сначала самая большая разница, затем больше забитых.": "Jusqu’à 10 matchs, tous tournois confondus. D’abord le plus grand écart, puis le plus de buts marqués.",
+  "Команды": "Équipes", "Изменить название": "Renommer une équipe", "Сохранить название": "Enregistrer le nom", "Команда для переименования": "Équipe à renommer", "+ Турнир": "+ Tournoi",
   "Показать": "Afficher", "Загрузка…": "Chargement…", "Сводная: все игры": "Général : tous les matchs",
   "Итоговая таблица": "Classement", "Сводная таблица": "Classement général", "Итоговая таблица турнира": "Classement du tournoi",
   "И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка. Матч: 3 тайма по 2 минуты.":
@@ -313,8 +332,8 @@ function drawPicked() {
   $("picked").innerHTML = picked && data.games.some(g => g.date === picked) ? `<h3>${day(picked)}</h3>` + dayHtml(picked) : `<p>${t("Нажмите на выделенный день, чтобы увидеть игры.")}</p>`;
 }
 function show() {
-  for (const t of ["table", "calendar", "list", "game", "team", "cup"]) $("t-" + t).hidden = t !== tab;
-  $("cur").hidden = tab === "list" || tab === "cup";
+  for (const t of ["table", "calendar", "list", "best", "game", "team", "cup"]) $("t-" + t).hidden = t !== tab;
+  $("cur").hidden = ["list", "best", "cup"].includes(tab);
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
 }
 
@@ -341,12 +360,29 @@ function draw() {
   $("rteam").innerHTML = known.map(x => `<option value="${esc(x)}">${esc(nm(x))}</option>`).join("");
   $("rteam").value = known.includes(r) ? r : known[0];
   if (!typed) fillRename();
+  const who = $("who").value;
+  $("who").innerHTML = `<option value="">${t("Все команды")}</option>` + known.map(x => `<option value="${esc(x)}">${esc(nm(x))}</option>`).join("");
+  $("who").value = known.includes(who) ? who : "";
+  drawBest();
   names(); show();
 }
 let typed = false;
 function fillRename() {
   const k = $("rteam").value; typed = false;
   $("rru").value = teamRu.get(k) || k || ""; $("rfr").value = teamFr.get(k) || auto(k || ""); hint();
+}
+// Топ-10: у команды – её игры, у всех вместе – каждая игра один раз со стороны победителя.
+function drawBest() {
+  const w = $("who").value, rows = [];
+  for (const g of cups[0].games) {
+    const a = { me: g.a, vs: g.b, f: g.sa, a: g.sb, g }, b = { me: g.b, vs: g.a, f: g.sb, a: g.sa, g };
+    if (w ? g.a === w : g.sa >= g.sb) rows.push(a);
+    else if (!w || g.b === w) rows.push(b);
+  }
+  rows.sort((x, y) => (y.f - y.a) - (x.f - x.a) || y.f - x.f || y.g.date.localeCompare(x.g.date));
+  $("best").innerHTML = rows.slice(0, 10).map((r, i) => `<li><b>${i + 1}</b><span class="sc">${r.f}:${r.a}</span><span>` +
+    (w ? `${t("против:")} <b>${esc(nm(r.vs))}</b>` : `<b>${esc(nm(r.me))}</b> – ${esc(nm(r.vs))}`) +
+    `<small>${day(r.g.date)}${r.g.cup ? " · " + esc(cn(r.g.cup)) : ""}</small></span></li>`).join("") || `<li style="display:block">${t("Игр пока нет.")}</li>`;
 }
 function names() { $("na").textContent = nm($("ta").value); $("nb").textContent = nm($("tb").value); }
 
@@ -485,6 +521,7 @@ $("game").onsubmit = async e => {
   }
 };
 const existing = (ru, fr, but) => known.find(k => k !== but && [ru, fr].some(x => x && [k, teamRu.get(k) || "", teamFr.get(k) || auto(k)].some(y => same(x, y))));
+$("who").onchange = drawBest;
 $("rteam").onchange = fillRename;
 $("ren").oninput = e => { if (e.target !== $("rteam")) typed = true; };
 $("ren").onsubmit = async e => {
