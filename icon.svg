@@ -1,22 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7fcff"/><stop offset="1" stop-color="#b3daf3"/></linearGradient>
-    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c0e11"/><stop offset=".3" stop-color="#434a53"/><stop offset=".6" stop-color="#1b1e23"/><stop offset="1" stop-color="#08090b"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7fcff"/><stop offset="1" stop-color="#a9d5f1"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c0e11"/><stop offset=".3" stop-color="#4a515b"/><stop offset=".6" stop-color="#1b1e23"/><stop offset="1" stop-color="#08090b"/></linearGradient>
     <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#626b76"/><stop offset="1" stop-color="#262a30"/></linearGradient>
-    <g id="stick" fill="none" stroke-linejoin="round">
-      <path d="M116 74 346 366Q358 382 380 382H446" stroke="#14202e" stroke-width="46" stroke-linecap="round"/>
-      <path d="M116 74 346 366Q358 382 380 382" stroke="currentColor" stroke-width="30" stroke-linecap="round"/>
-      <path d="M374 382H446" stroke="currentColor" stroke-width="32" stroke-linecap="round"/>
-      <path d="M116 74 158 127" stroke="var(--tape)" stroke-width="30" stroke-linecap="round"/>
-      <path d="M396 382H432" stroke="var(--tape)" stroke-width="32"/>
+    <clipPath id="bl"><path d="M22 -70 46 -78 108 92 Q113 105 128 110 L372 188 Q398 197 402 214 Q404 236 380 236 Q360 236 340 229 L112 156 Q94 150 88 132 Z"/></clipPath>
+    <g id="stick">
+      <path d="M22 -70 46 -78 108 92 Q113 105 128 110 L372 188 Q398 197 402 214 Q404 236 380 236 Q360 236 340 229 L112 156 Q94 150 88 132 Z" fill="currentColor" stroke="#14202e" stroke-width="18" stroke-linejoin="round"/>
+      <path d="M22 -70 46 -78 108 92 Q113 105 128 110 L372 188 Q398 197 402 214 Q404 236 380 236 Q360 236 340 229 L112 156 Q94 150 88 132 Z" fill="currentColor"/>
+      <g clip-path="url(#bl)"><path d="M184 90 460 178 430 280 154 192Z" fill="var(--tape)"/><path d="M182 100 150 200M214 110 182 210M246 120 214 220M278 130 246 230M310 140 278 240M342 150 310 250M374 160 342 260" stroke="#14202e" stroke-width="5" opacity=".75"/></g>
     </g>
   </defs>
   <rect width="512" height="512" fill="url(#ice)"/>
-  <ellipse cx="256" cy="420" rx="196" ry="30" fill="#5d8fb3" opacity=".35"/>
-  <use href="#stick" style="color:#d3202f;--tape:#ffffff"/>
+  <ellipse cx="262" cy="432" rx="196" ry="54" fill="#4f84aa" opacity=".4"/>
+  <use href="#stick" style="color:#d3202f;--tape:#fff"/>
   <use href="#stick" transform="matrix(-1 0 0 1 512 0)" style="color:#0b5cab;--tape:#ffd21f"/>
-  <path d="M168 366V404A88 38 0 0 0 344 404V366Z" fill="url(#side)" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
-  <ellipse cx="256" cy="366" rx="88" ry="38" fill="url(#face)" stroke="#fff" stroke-width="8"/>
-  <path d="M168 366V404A88 38 0 0 0 344 404V366A88 38 0 0 1 168 366Z" fill="url(#side)"/>
-  <ellipse cx="256" cy="366" rx="60" ry="24" fill="none" stroke="#8d96a1" stroke-width="5"/>
+  <path d="M76 344V404A180 68 0 0 0 436 404V344A180 68 0 0 0 76 344Z" fill="url(#side)" stroke="#fff" stroke-width="12"/>
+  <path d="M76 344V404A180 68 0 0 0 436 404V344Z" fill="url(#side)"/>
+  <ellipse cx="256" cy="344" rx="180" ry="68" fill="url(#face)"/>
+  <ellipse cx="256" cy="344" rx="134" ry="47" fill="none" stroke="#8d96a1" stroke-width="8"/>
 </svg>
