@@ -81,10 +81,14 @@ form select { width: 100%; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .pair label { font-size: .85rem; }
 .pair input { width: 100%; font-size: 1rem; }
-#pairs button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; }
-#pairs button span:last-child { flex: none; font-weight: 700; color: var(--accent); }
-#pairs button.done { opacity: .65; border-style: dashed; }
-#pairs button.done span:last-child { color: inherit; }
+#pairs { list-style: none; margin: 10px 0 0; padding: 0; }
+#pairs li { padding: 0; }
+#pairs button { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; text-align: left; margin-bottom: 6px; }
+#pairs small { display: block; opacity: .75; }
+#pairs .next { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; font-size: 1.1rem; }
+#pairs .next small { opacity: 1; font-weight: 400; }
+#each { display: flex; flex-wrap: wrap; gap: 6px; }
+#each span { padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: .92rem; }
 #prog { font-weight: 600; margin: 0 0 8px; }
 #best { list-style: none; margin: 12px 0 0; padding: 0; }
 #best li { display: grid; grid-template-columns: 28px 76px minmax(0, 1fr); align-items: center; gap: 6px; padding: 10px; margin-bottom: 6px; border-radius: 10px; background: #dfeaf7; color: #14202e; }
@@ -131,8 +135,9 @@ footer span { padding: 6px 0; opacity: .75; }
   <div id="todo" hidden>
     <h2>Осталось сыграть</h2>
     <p id="prog"></p>
-    <div id="pairs"></div>
-    <p><small>Каждый играет с каждым минимум 2 раза. Нажмите на пару, чтобы записать игру.</small></p>
+    <div id="each"></div>
+    <ol id="pairs"></ol>
+    <p><small>Каждый с каждым по 2 раза, поровну игр и отдыха. Нажмите на пару, чтобы записать счёт.</small></p>
   </div>
   <h2>По датам</h2>
   <div id="days"></div>
@@ -205,12 +210,12 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "1.9", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "2.0", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
-  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Осталось сыграть": "Matchs à jouer", "Каждый играет с каждым минимум 2 раза. Нажмите на пару, чтобы записать игру.": "Chacun joue au moins 2 fois contre chacun. Touchez une paire pour noter un match.",
-  "Осталось игр: %": "Matchs restants : %", "Все сыграли друг с другом минимум по 2 раза!": "Tout le monde a joué au moins 2 fois contre chacun !", "ещё %": "encore %",
+  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Осталось сыграть": "Matchs à jouer", "Каждый с каждым по 2 раза, поровну игр и отдыха. Нажмите на пару, чтобы записать счёт.": "Chacun joue 2 fois contre chacun, avec autant de matchs et de repos pour tous. Touchez une paire pour noter le score.",
+  "Осталось игр: %": "Matchs restants : %", "Все сыграли друг с другом минимум по 2 раза!": "Tout le monde a joué au moins 2 fois contre chacun !", "Следующая игра": "Prochain match", "отдыхает:": "au repos :",
   "Лучшие": "Records", "Лучшие игры": "Meilleurs matchs", "Все команды": "Toutes les équipes", "против:": "contre", "Побед пока нет.": "Pas encore de victoire.",
   "До 10 побед, все турниры. Сначала самая большая разница, затем больше забитых.": "Jusqu’à 10 victoires, tous tournois confondus. D’abord le plus grand écart, puis le plus de buts marqués.",
   "Команды": "Équipes", "Изменить название": "Renommer une équipe", "Сохранить название": "Enregistrer le nom", "Команда для переименования": "Équipe à renommer", "+ Турнир": "+ Tournoi",
@@ -405,18 +410,51 @@ function drawBest() {
 }
 // В турнире каждая пара должна сыграть минимум NEED раз.
 const NEED = 2;
+// Порядок оставшихся игр: сначала каждый с каждым по разу, потом второй круг;
+// у всех поровну игр и отдыха. Учитывает уже сыгранное в любом порядке.
+function plan(teams, games) {
+  const N = teams.length, at = new Map(teams.map((x, i) => [x, i])), pairs = [];
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) pairs.push([i, j]);
+  const idx = (a, b) => pairs.findIndex(([i, j]) => i === Math.min(a, b) && j === Math.max(a, b));
+  const start = { n: pairs.map(() => 0), cnt: Array(N).fill(0), run: Array(N).fill(0), first: Array(N).fill(0), last: [], cost: 0, out: [] };
+  for (const g of games) {
+    const a = at.get(g.a), b = at.get(g.b); if (a === undefined || b === undefined) continue;
+    start.n[idx(a, b)]++; start.cnt[a]++; start.cnt[b]++; start.first[a]++;
+    start.run = start.run.map((r, i) => i === a || i === b ? r + 1 : 0);
+  }
+  const total = start.n.reduce((s, x) => s + Math.max(0, NEED - x), 0), width = N <= 6 ? 80 : N <= 8 ? 25 : 6;
+  let beam = [start];
+  for (let step = 0; step < total; step++) {
+    const next = [];
+    for (const s of beam) {
+      const low = Math.min(...s.n);
+      pairs.forEach(([i, j], k) => {
+        if (s.n[k] >= NEED) return;
+        const cnt = [...s.cnt]; cnt[i]++; cnt[j]++;
+        const run = s.run.map((r, x) => x === i || x === j ? r + 1 : 0);
+        const cost = s.cost + (s.n[k] > low ? 40 : 0) + Math.max(0, Math.max(...cnt) - Math.min(...cnt) - 1) * 6
+          + [run[i], run[j]].reduce((c, r) => c + (r >= 3 ? 60 : r === 2 ? (N >= 5 ? 15 : 1) : 0), 0);
+        next.push({ s, k, i, j, cnt, run, cost });
+      });
+    }
+    next.sort((x, y) => x.cost - y.cost);
+    beam = next.slice(0, width).map(({ s, k, i, j, cnt, run, cost }) => {
+      const n = [...s.n], first = [...s.first]; n[k]++;
+      const [a, b] = first[i] <= first[j] ? [i, j] : [j, i]; first[a]++;
+      return { n, cnt, run, first, cost, out: [...s.out, [teams[a], teams[b]]] };
+    });
+  }
+  return beam[0].out;
+}
 function drawTodo() {
   $("todo").hidden = !!data.main || data.teams.length < 2;
   if ($("todo").hidden) return;
-  const played = x => data.games.filter(g => g.a === x || g.b === x).length, pairs = [];
-  data.teams.forEach((a, i) => data.teams.slice(i + 1).forEach(b => {
-    const n = data.games.filter(g => (g.a === a && g.b === b) || (g.a === b && g.b === a)).length;
-    pairs.push({ a, b, n, left: Math.max(0, NEED - n), sum: played(a) + played(b) });
-  }));
-  pairs.sort((x, y) => y.left - x.left || x.sum - y.sum); // первыми – кто меньше играл
-  const left = pairs.reduce((n, p) => n + p.left, 0);
-  $("prog").textContent = left ? t("Осталось игр: %").replace("%", left) : t("Все сыграли друг с другом минимум по 2 раза!");
-  $("pairs").innerHTML = pairs.map(p => `<button data-a="${esc(p.a)}" data-b="${esc(p.b)}"${p.left ? "" : ' class="done"'}><span>${esc(nm(p.a))} – ${esc(nm(p.b))}</span><span>${p.left ? t("ещё %").replace("%", p.left) : "✓ " + p.n}</span></button>`).join("");
+  const T = data.teams, next = plan(T, data.games);
+  $("prog").textContent = next.length ? t("Осталось игр: %").replace("%", next.length) : t("Все сыграли друг с другом минимум по 2 раза!");
+  $("each").innerHTML = next.length ? T.map(x => `<span>${esc(nm(x))} <b>${next.filter(p => p.includes(x)).length || "✓"}</b></span>`).join("") : "";
+  const small = i => (i ? "" : `<small>${t("Следующая игра")}</small>`);
+  const rest = p => T.length === 3 ? `<small>${t("отдыхает:")} ${esc(nm(T.find(x => !p.includes(x))))}</small>` : "";
+  $("pairs").innerHTML = next.map((p, i) => `<li><button data-a="${esc(p[0])}" data-b="${esc(p[1])}"${i ? "" : ' class="next"'}><b>${i + 1}</b><span>${small(i)}${esc(nm(p[0]))} – ${esc(nm(p[1]))}${rest(p)}</span></button></li>`).join("");
 }
 function names() { $("na").textContent = nm($("ta").value); $("nb").textContent = nm($("tb").value); }
 
