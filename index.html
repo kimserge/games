@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Турнирная таблица</title>
 <style>
-:root { color-scheme: light dark; --line: #8884; --accent: #d9603b; }
-body { font: 17px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+:root { color-scheme: light dark; --line: #8884; --accent: #c4502c; }
+* { box-sizing: border-box; }
+body { font: 17px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
 h1 { font-size: 1.7rem; margin: 0 0 1rem; }
 h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+h3 { font-size: 1.05rem; margin: 1.2rem 0 .5rem; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
@@ -17,47 +19,255 @@ tbody tr:first-child td:first-child { color: var(--accent); font-weight: 700; }
 li { padding: 4px 0; }
 details { border-bottom: 1px solid var(--line); }
 summary { cursor: pointer; padding: 14px 4px; font-weight: 600; font-size: 1.1rem; }
+button, input, select { font: inherit; min-height: 44px; border-radius: 8px; border: 1px solid #8888; padding: 6px 12px; background: transparent; color: inherit; }
+select option { color: CanvasText; background: Canvas; }
+button { cursor: pointer; }
+button.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; max-width: 420px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 420px; margin: 8px 0 16px; text-align: center; }
+.cal span { padding: 8px 0; opacity: .6; }
+.cal .wd { font-size: .8rem; }
+.cal button { padding: 0; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+form { max-width: 420px; }
+.del { min-height: 36px; padding: 2px 10px; margin-left: 10px; font-size: .85rem; }
+#msg { min-height: 1.5em; font-weight: 600; }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 1.2rem; position: sticky; top: 0; background: Canvas; padding: 8px 0; z-index: 1; }
+nav button { padding: 6px 2px; font-size: .92rem; }
+nav button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+section h2:first-child { margin-top: 0; }
+.per { display: grid; grid-template-columns: repeat(3, 1fr) 1.2fr; gap: 8px; margin: 8px 0 20px; }
+.per label { font-size: .8rem; }
+.per input { width: 100%; font-size: 1.1rem; text-align: center; padding: 6px 2px; }
+.per input[readonly] { opacity: .7; font-weight: 700; }
+form select { width: 100%; }
+.pp { opacity: .75; font-size: .9em; white-space: nowrap; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <h1>Турнирная таблица</h1>
-<h2>Итоговая таблица</h2>
-<div id="total"></div>
-<p><small>И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка.</small></p>
-<h2>По датам</h2>
-<div id="days"></div>
+<nav role="tablist">
+  <button role="tab" data-tab="table" aria-selected="true">Таблица</button>
+  <button role="tab" data-tab="calendar" aria-selected="false">Календарь</button>
+  <button role="tab" data-tab="game" aria-selected="false">+ Игра</button>
+  <button role="tab" data-tab="team" aria-selected="false">+ Команда</button>
+</nav>
+<p id="msg" role="status" hidden></p>
+
+<section id="t-table">
+  <h2>Итоговая таблица</h2>
+  <div id="total">Загрузка…</div>
+  <p><small>И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка. Матч: 3 тайма по 2 минуты.</small></p>
+  <h2>По датам</h2>
+  <div id="days"></div>
+</section>
+
+<section id="t-calendar" hidden>
+  <h2>Календарь игр</h2>
+  <div class="cal-head"><button id="prev" aria-label="Предыдущий месяц">‹</button><b id="month"></b><button id="next" aria-label="Следующий месяц">›</button></div>
+  <div class="cal" id="cal"></div>
+  <div id="picked"><p>Нажмите на выделенный день, чтобы увидеть игры.</p></div>
+</section>
+
+<form id="login" hidden>
+  <h2>Вход</h2>
+  <p>Чтобы добавлять игры и команды, нужен ключ GitHub. Он вводится один раз и хранится только в этом браузере.</p>
+  <p><input id="key" type="password" autocomplete="off" aria-label="Ключ GitHub" placeholder="Ключ GitHub" style="width:100%"></p>
+  <button class="main">Войти</button>
+</form>
+
+<section id="t-game" hidden>
+  <form id="game">
+    <h2>Новая игра</h2>
+    <p><input id="date" type="date" required aria-label="Дата" style="width:100%"></p>
+    <select id="ta" aria-label="Первая команда"></select>
+    <div class="per"><label>1 тайм<input class="pa" type="number" min="0" max="999" inputmode="numeric"></label><label>2 тайм<input class="pa" type="number" min="0" max="999" inputmode="numeric"></label><label>3 тайм<input class="pa" type="number" min="0" max="999" inputmode="numeric"></label><label>Итог<input id="sa" type="number" min="0" max="999" inputmode="numeric" required></label></div>
+    <select id="tb" aria-label="Вторая команда"></select>
+    <div class="per"><label>1 тайм<input class="pb" type="number" min="0" max="999" inputmode="numeric"></label><label>2 тайм<input class="pb" type="number" min="0" max="999" inputmode="numeric"></label><label>3 тайм<input class="pb" type="number" min="0" max="999" inputmode="numeric"></label><label>Итог<input id="sb" type="number" min="0" max="999" inputmode="numeric" required></label></div>
+    <p><small>3 тайма по 2 минуты. Итог считается сам. Если счёта по таймам нет, впишите только итог.</small></p>
+    <button class="main">Сохранить игру</button>
+  </form>
+</section>
+
+<section id="t-team" hidden>
+  <form id="team">
+    <h2>Новая команда</h2>
+    <p><input id="name" maxlength="30" required placeholder="Название команды" aria-label="Название команды" style="width:100%"></p>
+    <button class="main">Добавить команду</button>
+  </form>
+</section>
+<p><button id="logout" hidden>Выйти</button></p>
+
 <script>
-// Новый день – новая запись; новый матч – новая строка в списке дня.
-const DAYS = [
-  { date: "2026-12-26", games: [
-    ["Хрюшки", "Чайник", 8, 0],
-    ["Гуси", "Хрюшки", 3, 2],
-  ]},
-  { date: "2026-12-27", games: [
-    ["Гуси", "Чайник", 4, 0],
-    ["Гуси", "Хрюшки", 5, 1],
-    ["Гуси", "Утки", 5, 0],
-  ]},
-];
-function table(games) {
+const API = "https://api.github.com/repos/kimserge/games/contents/data.json";
+const $ = id => document.getElementById(id);
+const store = {
+  get() { try { return localStorage.getItem("games-key") || ""; } catch { return ""; } },
+  set(v) { try { v ? localStorage.setItem("games-key", v) : localStorage.removeItem("games-key"); } catch {} }
+};
+let key = store.get(), data = { teams: [], games: [] }, view = null, tab = "table", picked = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const day = d => new Date(d + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const say = t => { $("msg").textContent = t; $("msg").hidden = !t; };
+
+function table(games, teams = []) {
   const t = {};
+  const row = n => t[n] ??= { n, g: 0, w: 0, l: 0, f: 0, a: 0, p: 0 };
+  teams.forEach(row);
   const add = (n, f, a) => {
-    const r = t[n] ??= { n, g: 0, w: 0, l: 0, f: 0, a: 0, p: 0 };
+    const r = row(n);
     r.g++; r.f += f; r.a += a;
     if (f > a) { r.w++; r.p += 2; } else if (f < a) r.l++; else r.p++;
   };
-  games.forEach(([x, y, a, b]) => { add(x, a, b); add(y, b, a); });
+  games.forEach(g => { add(g.a, g.sa, g.sb); add(g.b, g.sb, g.sa); });
   const rows = Object.values(t).sort((x, y) => y.p - x.p || (y.f - y.a) - (x.f - x.a) || y.f - x.f);
   const diff = d => d > 0 ? "+" + d : d < 0 ? "−" + -d : "0";
   return `<div class="scroll"><table><thead><tr><th>М</th><th>Команда</th><th>И</th><th>В</th><th>П</th><th>Ш</th><th>+/−</th><th>О</th></tr></thead><tbody>` +
-    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.n}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.f}–${r.a}</td><td>${diff(r.f - r.a)}</td><td><b>${r.p}</b></td></tr>`).join("") +
+    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.f}–${r.a}</td><td>${diff(r.f - r.a)}</td><td><b>${r.p}</b></td></tr>`).join("") +
     `</tbody></table></div>`;
 }
-const day = d => new Date(d + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-document.getElementById("total").innerHTML = table(DAYS.flatMap(d => d.games));
-document.getElementById("days").innerHTML = [...DAYS].reverse().map(d =>
-  `<details><summary>${day(d.date)}</summary>` + table(d.games) +
-  `<ul>` + d.games.map(([x, y, a, b]) => `<li>${x} – ${y} ${a}:${b}</li>`).join("") + `</ul></details>`).join("");
+
+function drawCalendar() {
+  const y = view.getFullYear(), m = view.getMonth();
+  $("month").textContent = view.toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
+  let h = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map(w => `<span class="wd">${w}</span>`).join("");
+  h += "<span></span>".repeat((new Date(y, m, 1).getDay() + 6) % 7);
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const date = `${y}-${pad(m + 1)}-${pad(d)}`, n = data.games.filter(g => g.date === date).length;
+    h += n ? `<button data-date="${date}" aria-label="${day(date)}, игр: ${n}">${d}</button>` : `<span>${d}</span>`;
+  }
+  $("cal").innerHTML = h;
+}
+
+const score = g => `${+g.sa}:${+g.sb}` + (g.p ? ` <span class="pp">(${g.p.map(([a, b]) => `${+a}:${+b}`).join(", ")})</span>` : "");
+function dayHtml(d) {
+  const list = data.games.map((g, i) => ({ g, i })).filter(x => x.g.date === d);
+  return table(list.map(x => x.g)) + "<ul>" +
+    list.map(({ g, i }) => `<li>${esc(g.a)} – ${esc(g.b)} ${score(g)}${key ? `<button class="del" data-i="${i}">Удалить</button>` : ""}</li>`).join("") + "</ul>";
+}
+function drawPicked() {
+  $("picked").innerHTML = picked && data.games.some(g => g.date === picked) ? `<h3>${day(picked)}</h3>` + dayHtml(picked) : "<p>Нажмите на выделенный день, чтобы увидеть игры.</p>";
+}
+function show() {
+  for (const t of ["table", "calendar", "game", "team"]) $("t-" + t).hidden = t !== tab || ((t === "game" || t === "team") && !key);
+  $("login").hidden = !!key || (tab !== "game" && tab !== "team");
+  $("logout").hidden = !key || (tab !== "game" && tab !== "team");
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+}
+
+function draw() {
+  const opened = new Set([...document.querySelectorAll("#days details[open]")].map(e => e.id));
+  $("total").innerHTML = table(data.games, data.teams);
+  const dates = [...new Set(data.games.map(g => g.date))].sort().reverse();
+  $("days").innerHTML = dates.map(d => `<details id="d-${esc(d)}"${opened.has("d-" + d) ? " open" : ""}><summary>${day(d)}</summary>${dayHtml(d)}</details>`).join("");
+  if (!view) { const l = dates[0] ? new Date(dates[0] + "T12:00:00") : new Date(); view = new Date(l.getFullYear(), l.getMonth(), 1); }
+  drawCalendar(); drawPicked();
+  const a = $("ta").value, b = $("tb").value;
+  $("ta").innerHTML = $("tb").innerHTML = data.teams.map(t => `<option>${esc(t)}</option>`).join("");
+  $("ta").value = data.teams.includes(a) ? a : data.teams[0];
+  $("tb").value = data.teams.includes(b) ? b : data.teams[1];
+  show();
+}
+
+async function remote() {
+  const r = await fetch(API, { cache: "no-store", headers: { Accept: "application/vnd.github+json", ...(key && { Authorization: "Bearer " + key }) } });
+  if (!r.ok) throw Object.assign(new Error(), { status: r.status });
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, "")), c => c.charCodeAt(0)))) };
+}
+
+// Каждый раз берём свежие данные, вносим одно изменение и сохраняем.
+async function change(text, edit) {
+  say("Сохраняю…");
+  document.querySelectorAll("form button, .del").forEach(b => b.disabled = true);
+  try {
+    for (let n = 0; ; n++) {
+      const cur = await remote();
+      edit(cur.data);
+      const bytes = new TextEncoder().encode(JSON.stringify(cur.data, null, 2) + "\n");
+      const r = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + key },
+        body: JSON.stringify({ message: text, sha: cur.sha, content: btoa(Array.from(bytes, b => String.fromCharCode(b)).join("")) }) });
+      if (r.status === 409 && n < 2) continue;
+      if (!r.ok) throw Object.assign(new Error(), { status: r.status });
+      data = cur.data; break;
+    }
+    say("Сохранено"); return true;
+  } catch (e) {
+    say(e.status === 401 ? "Ключ не подходит или устарел. Выйдите и введите новый." :
+        e.status === 403 || e.status === 404 ? "У ключа нет права записи в репозиторий games." :
+        e.status ? "GitHub не сохранил изменение. Попробуйте ещё раз." : e.message || "Нет связи.");
+    return false;
+  } finally {
+    document.querySelectorAll("form button, .del").forEach(b => b.disabled = false);
+    draw();
+  }
+}
+
+$("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); drawCalendar(); };
+$("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); drawCalendar(); };
+$("cal").onclick = e => { const d = e.target.dataset.date; if (d) { picked = d; drawPicked(); } };
+document.querySelector("nav").onclick = e => { const t = e.target.dataset.tab; if (t) { tab = t; say(""); show(); } };
+const periods = x => [...document.querySelectorAll(".p" + x)];
+$("game").oninput = () => {
+  const any = [...periods("a"), ...periods("b")].some(i => i.value !== "");
+  for (const x of ["a", "b"]) {
+    if (any) $("s" + x).value = periods(x).reduce((n, i) => n + +i.value, 0);
+    else if ($("s" + x).readOnly) $("s" + x).value = "";
+    $("s" + x).readOnly = any;
+  }
+};
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  const k = $("key").value.trim(); if (!k) return;
+  key = k; say("Проверяю…");
+  try { data = (await remote()).data; store.set(k); $("key").value = ""; say(""); }
+  catch { key = ""; say("Ключ не подошёл."); return; }
+  draw();
+};
+$("logout").onclick = () => { key = ""; store.set(""); say(""); draw(); };
+$("game").onsubmit = async e => {
+  e.preventDefault();
+  const g = { date: $("date").value, a: $("ta").value, b: $("tb").value, sa: +$("sa").value, sb: +$("sb").value };
+  if ($("sa").readOnly) { const pb = periods("b"); g.p = periods("a").map((i, n) => [+i.value, +pb[n].value]); }
+  if (g.a === g.b) return say("Выберите две разные команды.");
+  if (await change(`${g.a} – ${g.b} ${g.sa}:${g.sb}`, d => d.games.push(g))) {
+    [...periods("a"), ...periods("b"), $("sa"), $("sb")].forEach(i => { i.value = ""; i.readOnly = false; });
+    picked = g.date; drawPicked();
+    view = new Date(+g.date.slice(0, 4), +g.date.slice(5, 7) - 1, 1); drawCalendar();
+  }
+};
+$("team").onsubmit = async e => {
+  e.preventDefault();
+  const n = $("name").value.trim(); if (!n) return;
+  if (await change("Команда " + n, d => {
+    if (d.teams.some(t => t.toLowerCase() === n.toLowerCase())) throw new Error("Такая команда уже есть.");
+    d.teams.push(n);
+  })) $("name").value = "";
+};
+$("days").onclick = $("picked").onclick = e => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  const g = data.games[i];
+  if (!confirm(`Удалить матч ${g.a} – ${g.b} ${g.sa}:${g.sb}?`)) return;
+  change(`Удалён матч ${g.a} – ${g.b} ${g.sa}:${g.sb}`, d => {
+    const k = d.games.findIndex(x => JSON.stringify(x) === JSON.stringify(g));
+    if (k < 0) throw new Error("Этот матч уже удалён.");
+    d.games.splice(k, 1);
+  });
+};
+
+(async () => {
+  $("date").value = iso(new Date());
+  try { data = (await remote()).data; }
+  catch {
+    try { data = await (await fetch("data.json", { cache: "no-store" })).json(); }
+    catch { $("total").textContent = "Не удалось загрузить таблицу. Обновите страницу."; return; }
+  }
+  draw();
+})();
 </script>
 </body>
 </html>
