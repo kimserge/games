@@ -79,6 +79,9 @@ form select { width: 100%; }
 .lang button:first-child { border-radius: 8px 0 0 8px; }
 .lang button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
 .lang button[aria-pressed=true] { background: #14396b; border-color: #14396b; color: #fff; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .85rem; }
+footer a { color: inherit; padding: 6px 0; }
+footer span { padding: 6px 0; opacity: .75; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -155,10 +158,14 @@ form select { width: 100%; }
   </form>
 </section>
 
+<footer><span id="ver"></span><a id="admin" target="_blank" rel="noopener">Администрирование таблиц</a></footer>
+
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
+const VERSION = "1.0", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
-  "Гусиный хоккей": "Hockey des Goussiao", "Поле настольного хоккея": "Table de hockey",
+  "Администрирование таблиц": "Administration des tableaux", "Версия": "Version",
+  "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
   "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "+ Команда": "+ Équipe", "+ Турнир": "+ Tournoi",
   "Показать": "Afficher", "Загрузка…": "Chargement…", "Сводная: все игры": "Général : tous les matchs",
   "Итоговая таблица": "Classement", "Сводная таблица": "Classement général", "Итоговая таблица турнира": "Classement du tournoi",
@@ -434,6 +441,7 @@ for (const e of document.querySelectorAll("[placeholder], [aria-label], [alt]"))
 function translate() {
   document.documentElement.lang = lang; document.title = t("Гусиный хоккей");
   fixed.forEach(f => f());
+  $("ver").textContent = `${t("Версия")} ${VERSION} · ${day(UPDATED)}`;
   document.querySelectorAll("#cnew .pair").forEach(p => p.querySelectorAll("span").forEach((x, i) => { x.textContent = t(i ? "По-французски" : "По-русски"); }));
   document.querySelectorAll("#lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
 }
@@ -442,6 +450,8 @@ $("lang").onclick = e => {
   lang = e.target.dataset.lang; try { localStorage.setItem("lang", lang); } catch {}
   say(""); translate(); if (cups.length) draw();
 };
+// Страница входа Google, затем таблица. Править её может только владелец.
+$("admin").href = "https://accounts.google.com/ServiceLogin?continue=" + encodeURIComponent(EDIT);
 translate();
 
 (async () => {
