@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Турнирная таблица</title>
+<style>
+:root { color-scheme: light dark; --line: #8884; --accent: #d9603b; }
+body { font: 17px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 1.7rem; margin: 0 0 1rem; }
+h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+th:nth-child(2), td:nth-child(2) { text-align: left; font-weight: 600; }
+tbody tr:first-child td:first-child { color: var(--accent); font-weight: 700; }
+li { padding: 4px 0; }
+</style>
+</head>
+<body>
+<h1>Турнирная таблица</h1>
+<div id="app"></div>
+<p><small>И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка.</small></p>
+<script>
+// Новый день – новая запись; новый матч – новая строка в списке дня.
+const DAYS = [
+  { date: "2026-12-27", games: [
+    ["Хрюшки", "Чайник", 8, 0],
+    ["Гуси", "Хрюшки", 3, 2],
+    ["Гуси", "Чайник", 4, 0],
+    ["Гуси", "Хрюшки", 5, 1],
+  ]},
+];
+function table(games) {
+  const t = {};
+  const add = (n, f, a) => {
+    const r = t[n] ??= { n, g: 0, w: 0, l: 0, f: 0, a: 0, p: 0 };
+    r.g++; r.f += f; r.a += a;
+    if (f > a) { r.w++; r.p += 2; } else if (f < a) r.l++; else r.p++;
+  };
+  games.forEach(([x, y, a, b]) => { add(x, a, b); add(y, b, a); });
+  const rows = Object.values(t).sort((x, y) => y.p - x.p || (y.f - y.a) - (x.f - x.a) || y.f - x.f);
+  const diff = d => d > 0 ? "+" + d : d < 0 ? "−" + -d : "0";
+  return `<div class="scroll"><table><thead><tr><th>М</th><th>Команда</th><th>И</th><th>В</th><th>П</th><th>Ш</th><th>+/−</th><th>О</th></tr></thead><tbody>` +
+    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.n}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.f}–${r.a}</td><td>${diff(r.f - r.a)}</td><td><b>${r.p}</b></td></tr>`).join("") +
+    `</tbody></table></div>`;
+}
+const day = d => new Date(d + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+let html = DAYS.length > 1 ? `<h2>Все дни</h2>` + table(DAYS.flatMap(d => d.games)) : "";
+for (const d of [...DAYS].reverse())
+  html += `<h2>${day(d.date)}</h2>` + table(d.games) + `<ul>` + d.games.map(([x, y, a, b]) => `<li>${x} – ${y} ${a}:${b}</li>`).join("") + `</ul>`;
+document.getElementById("app").innerHTML = html;
+</script>
+</body>
+</html>
