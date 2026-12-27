@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Гусиный хоккей</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Хоккей">
 <style>
 :root { color-scheme: light dark; --line: #8884; --accent: #c4502c; }
 * { box-sizing: border-box; }
@@ -188,7 +194,7 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "1.4", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "1.5", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
@@ -573,6 +579,7 @@ for (const e of document.querySelectorAll("[placeholder], [aria-label], [alt]"))
   for (const a of ["placeholder", "aria-label", "alt"]) { const x = e.getAttribute(a); if (x && Object.hasOwn(FR, x)) fixed.push(() => e.setAttribute(a, t(x))); }
 function translate() {
   document.documentElement.lang = lang; document.title = t("Гусиный хоккей");
+  document.querySelector("meta[name=apple-mobile-web-app-title]").content = lang === "fr" ? "Hockey" : "Хоккей";
   fixed.forEach(f => f());
   $("ver").textContent = `${t("Версия")} ${VERSION} · ${day(UPDATED)}`;
   document.querySelectorAll("#cnew .pair").forEach(p => p.querySelectorAll("span").forEach((x, i) => { x.textContent = t(i ? "По-французски" : "По-русски"); }));
@@ -586,6 +593,11 @@ $("lang").onclick = e => {
 // Страница входа Google, затем таблица. Править её может только владелец.
 $("admin").href = "https://accounts.google.com/ServiceLogin?continue=" + encodeURIComponent(EDIT);
 translate();
+// В приложении нет кнопки «обновить», поэтому обновляем игры при каждом возврате на экран.
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !cups.length || document.querySelector("form button:disabled")) return;
+  try { await load(); draw(); } catch {}
+});
 
 (async () => {
   $("date").value = $("cdate").value = iso(new Date());
