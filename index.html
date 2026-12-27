@@ -75,8 +75,7 @@ form select { width: 100%; }
 .card small { display: block; opacity: .8; }
 #pick label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 #pick input { width: 22px; min-height: 22px; height: 22px; accent-color: var(--accent); }
-@media (max-width: 430px) { th, td { padding: 10px 5px; } }
-@media (max-width: 380px) { th, td, #total th, #total td { padding: 10px 3px; } }
+@media (max-width: 430px) { th, td, #total th, #total td { padding: 10px 2px; font-size: .95rem; } }
 .hint { min-height: 36px; padding: 2px 10px; margin-top: 6px; font-size: .95rem; border-style: dashed; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .pair label { font-size: .85rem; }
@@ -131,13 +130,13 @@ footer span { padding: 6px 0; opacity: .75; }
 <section id="t-table">
   <h2 id="ttitle">Итоговая таблица</h2>
   <div id="total">Загрузка…</div>
-  <p><small>И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка. Матч: 3 тайма по 2 минуты.</small></p>
+  <p><small>И – игры, В – победы, Н – ничьи, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка, за ничью 1. Матч: 3 тайма по 2 минуты.</small></p>
   <div id="todo" hidden>
     <h2>Осталось сыграть</h2>
     <p id="prog"></p>
     <div id="each"></div>
     <ol id="pairs"></ol>
-    <p><small>Каждый с каждым по 2 раза, поровну игр и отдыха. Нажмите на пару, чтобы записать счёт.</small></p>
+    <p><small>Каждый с каждым минимум 2 раза, у всех одинаковое чётное число игр. Нажмите на пару, чтобы записать счёт.</small></p>
   </div>
   <h2>По датам</h2>
   <div id="days"></div>
@@ -210,20 +209,20 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "2.0", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "2.1", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
-  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Осталось сыграть": "Matchs à jouer", "Каждый с каждым по 2 раза, поровну игр и отдыха. Нажмите на пару, чтобы записать счёт.": "Chacun joue 2 fois contre chacun, avec autant de matchs et de repos pour tous. Touchez une paire pour noter le score.",
-  "Осталось игр: %": "Matchs restants : %", "Все сыграли друг с другом минимум по 2 раза!": "Tout le monde a joué au moins 2 fois contre chacun !", "Следующая игра": "Prochain match", "отдыхает:": "au repos :",
+  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Осталось сыграть": "Matchs à jouer", "Каждый с каждым минимум 2 раза, у всех одинаковое чётное число игр. Нажмите на пару, чтобы записать счёт.": "Chacun joue au moins 2 fois contre chacun, avec le même nombre pair de matchs pour tous. Touchez une paire pour noter le score.",
+  "Осталось игр: %": "Matchs restants : %", "Всего у каждого: %": "Total par équipe : %", "Следующая игра": "Prochain match", "отдыхает:": "au repos :",
   "Лучшие": "Records", "Лучшие игры": "Meilleurs matchs", "Все команды": "Toutes les équipes", "против:": "contre", "Побед пока нет.": "Pas encore de victoire.",
   "До 10 побед, все турниры. Сначала самая большая разница, затем больше забитых.": "Jusqu’à 10 victoires, tous tournois confondus. D’abord le plus grand écart, puis le plus de buts marqués.",
   "Команды": "Équipes", "Изменить название": "Renommer une équipe", "Сохранить название": "Enregistrer le nom", "Команда для переименования": "Équipe à renommer", "+ Турнир": "+ Tournoi",
   "Показать": "Afficher", "Загрузка…": "Chargement…", "Сводная: все игры": "Général : tous les matchs",
   "Итоговая таблица": "Classement", "Сводная таблица": "Classement général", "Итоговая таблица турнира": "Classement du tournoi",
-  "И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка. Матч: 3 тайма по 2 минуты.":
-    "J – matchs joués, V – victoires, D – défaites, Buts – marqués–encaissés, +/− – différence, Pts – points. Victoire : 2 points. Match : 3 périodes de 2 minutes.",
-  "М": "Rg", "Команда": "Équipe", "И": "J", "В": "V", "П": "D", "Ш": "Buts", "О": "Pts",
+  "И – игры, В – победы, Н – ничьи, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка, за ничью 1. Матч: 3 тайма по 2 минуты.":
+    "J – matchs joués, V – victoires, N – nuls, D – défaites, Buts – marqués–encaissés, +/− – différence, Pts – points. Victoire : 2 points, nul : 1. Match : 3 périodes de 2 minutes.",
+  "М": "Rg", "Команда": "Équipe", "И": "J", "В": "V", "Н": "N", "П": "D", "Ш": "Buts", "О": "Pts",
   "По датам": "Par date", "Календарь игр": "Calendrier des matchs", "Предыдущий месяц": "Mois précédent", "Следующий месяц": "Mois suivant",
   "Нажмите на выделенный день, чтобы увидеть игры.": "Touchez un jour en couleur pour voir les matchs.",
   "Пн": "Lun", "Вт": "Mar", "Ср": "Mer", "Чт": "Jeu", "Пт": "Ven", "Сб": "Sam", "Вс": "Dim", "игр:": "matchs :", "Игр:": "Matchs :",
@@ -329,8 +328,8 @@ function table(games, teams = []) {
   games.forEach(g => { add(g.a, g.sa, g.sb); add(g.b, g.sb, g.sa); });
   const rows = Object.values(all).sort((x, y) => y.p - x.p || (y.f - y.a) - (x.f - x.a) || y.f - x.f);
   const diff = d => d > 0 ? "+" + d : d < 0 ? "−" + -d : "0";
-  return `<div class="scroll"><table><thead><tr>${["М", "Команда", "И", "В", "П", "Ш", "+/−", "О"].map(h => `<th>${t(h)}</th>`).join("")}</tr></thead><tbody>` +
-    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(nm(r.n))}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.f}–${r.a}</td><td>${diff(r.f - r.a)}</td><td><b>${r.p}</b></td></tr>`).join("") +
+  return `<div class="scroll"><table><thead><tr>${["М", "Команда", "И", "В", "Н", "П", "Ш", "+/−", "О"].map(h => `<th>${t(h)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(nm(r.n))}</td><td>${r.g}</td><td>${r.w}</td><td>${r.g - r.w - r.l}</td><td>${r.l}</td><td>${r.f}–${r.a}</td><td>${diff(r.f - r.a)}</td><td><b>${r.p}</b></td></tr>`).join("") +
     `</tbody></table></div>`;
 }
 
@@ -412,6 +411,26 @@ function drawBest() {
 const NEED = 2;
 // Порядок оставшихся игр: сначала каждый с каждым по разу, потом второй круг;
 // у всех поровну игр и отдыха. Учитывает уже сыгранное в любом порядке.
+// Сколько раз должна сыграть каждая пара: минимум NEED, а у каждой команды в итоге
+// одинаковое и чётное число игр. Лишние игры одних уравниваются играми остальных.
+function goals(N, pairs, n) {
+  const goal = n.map(x => Math.max(x, NEED)), deg = Array(N).fill(0);
+  pairs.forEach(([i, j], k) => { deg[i] += goal[k]; deg[j] += goal[k]; });
+  const fits = d => { const sum = d.reduce((a, b) => a + b, 0); return sum % 2 === 0 && Math.max(...d) * 2 <= sum; };
+  let K = Math.max(...deg); K += K % 2;
+  while (!fits(deg.map(d => K - d))) K += 2;
+  const lack = deg.map(d => K - d);
+  while (lack.some(Boolean)) {
+    const top = Math.max(...lack), can = [];
+    pairs.forEach(([i, j], k) => {
+      if (!lack[i] || !lack[j] || (lack[i] !== top && lack[j] !== top)) return;
+      if (fits(lack.map((x, t) => t === i || t === j ? x - 1 : x))) can.push(k);
+    });
+    const k = can.reduce((a, b) => goal[b] < goal[a] ? b : a); // добавляем паре, которая играла реже
+    goal[k]++; lack[pairs[k][0]]--; lack[pairs[k][1]]--;
+  }
+  return goal;
+}
 function plan(teams, games) {
   const N = teams.length, at = new Map(teams.map((x, i) => [x, i])), pairs = [];
   for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) pairs.push([i, j]);
@@ -422,14 +441,14 @@ function plan(teams, games) {
     start.n[idx(a, b)]++; start.cnt[a]++; start.cnt[b]++; start.first[a]++;
     start.run = start.run.map((r, i) => i === a || i === b ? r + 1 : 0);
   }
-  const total = start.n.reduce((s, x) => s + Math.max(0, NEED - x), 0), width = N <= 6 ? 80 : N <= 8 ? 25 : 6;
+  const goal = goals(N, pairs, start.n), total = start.n.reduce((s, x, k) => s + goal[k] - x, 0), width = N <= 6 ? 80 : N <= 8 ? 25 : 6;
   let beam = [start];
   for (let step = 0; step < total; step++) {
     const next = [];
     for (const s of beam) {
-      const low = Math.min(...s.n);
+      const low = Math.min(...s.n.filter((x, k) => x < goal[k]));
       pairs.forEach(([i, j], k) => {
-        if (s.n[k] >= NEED) return;
+        if (s.n[k] >= goal[k]) return;
         const cnt = [...s.cnt]; cnt[i]++; cnt[j]++;
         const run = s.run.map((r, x) => x === i || x === j ? r + 1 : 0);
         const cost = s.cost + (s.n[k] > low ? 40 : 0) + Math.max(0, Math.max(...cnt) - Math.min(...cnt) - 1) * 6
@@ -450,7 +469,8 @@ function drawTodo() {
   $("todo").hidden = !!data.main || data.teams.length < 2;
   if ($("todo").hidden) return;
   const T = data.teams, next = plan(T, data.games);
-  $("prog").textContent = next.length ? t("Осталось игр: %").replace("%", next.length) : t("Все сыграли друг с другом минимум по 2 раза!");
+  const each = data.games.filter(g => g.a === T[0] || g.b === T[0]).length + next.filter(p => p.includes(T[0])).length;
+  $("prog").textContent = (next.length ? t("Осталось игр: %").replace("%", next.length) + ". " : "✓ ") + t("Всего у каждого: %").replace("%", each);
   $("each").innerHTML = next.length ? T.map(x => `<span>${esc(nm(x))} <b>${next.filter(p => p.includes(x)).length || "✓"}</b></span>`).join("") : "";
   const small = i => (i ? "" : `<small>${t("Следующая игра")}</small>`);
   const rest = p => T.length === 3 ? `<small>${t("отдыхает:")} ${esc(nm(T.find(x => !p.includes(x))))}</small>` : "";
