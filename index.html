@@ -167,7 +167,7 @@ footer span { padding: 6px 0; opacity: .75; }
   <h2>Лучшие игры</h2>
   <select id="who" aria-label="Команда"></select>
   <ol id="best"></ol>
-  <p><small>До 10 игр, все турниры. Сначала самая большая разница, затем больше забитых.</small></p>
+  <p><small>До 10 побед, все турниры. Сначала самая большая разница, затем больше забитых.</small></p>
 </section>
 
 <section id="t-cup" hidden>
@@ -188,12 +188,12 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "1.3", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "1.4", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
-  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Лучшие": "Records", "Лучшие игры": "Meilleurs matchs", "Все команды": "Toutes les équipes", "против:": "contre", "Игр пока нет.": "Pas encore de match.",
-  "До 10 игр, все турниры. Сначала самая большая разница, затем больше забитых.": "Jusqu’à 10 matchs, tous tournois confondus. D’abord le plus grand écart, puis le plus de buts marqués.",
+  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "Лучшие": "Records", "Лучшие игры": "Meilleurs matchs", "Все команды": "Toutes les équipes", "против:": "contre", "Побед пока нет.": "Pas encore de victoire.",
+  "До 10 побед, все турниры. Сначала самая большая разница, затем больше забитых.": "Jusqu’à 10 victoires, tous tournois confondus. D’abord le plus grand écart, puis le plus de buts marqués.",
   "Команды": "Équipes", "Изменить название": "Renommer une équipe", "Сохранить название": "Enregistrer le nom", "Команда для переименования": "Équipe à renommer", "+ Турнир": "+ Tournoi",
   "Показать": "Afficher", "Загрузка…": "Chargement…", "Сводная: все игры": "Général : tous les matchs",
   "Итоговая таблица": "Classement", "Сводная таблица": "Classement général", "Итоговая таблица турнира": "Classement du tournoi",
@@ -371,18 +371,18 @@ function fillRename() {
   const k = $("rteam").value; typed = false;
   $("rru").value = teamRu.get(k) || k || ""; $("rfr").value = teamFr.get(k) || auto(k || ""); hint();
 }
-// Топ-10: у команды – её игры, у всех вместе – каждая игра один раз со стороны победителя.
+// Топ-10 побед: одной команды или всех вместе.
 function drawBest() {
   const w = $("who").value, rows = [];
   for (const g of cups[0].games) {
     const a = { me: g.a, vs: g.b, f: g.sa, a: g.sb, g }, b = { me: g.b, vs: g.a, f: g.sb, a: g.sa, g };
-    if (w ? g.a === w : g.sa >= g.sb) rows.push(a);
-    else if (!w || g.b === w) rows.push(b);
+    const win = g.sa > g.sb ? a : g.sb > g.sa ? b : null; // только победы
+    if (win && (!w || win.me === w)) rows.push(win);
   }
   rows.sort((x, y) => (y.f - y.a) - (x.f - x.a) || y.f - x.f || y.g.date.localeCompare(x.g.date));
   $("best").innerHTML = rows.slice(0, 10).map((r, i) => `<li><b>${i + 1}</b><span class="sc">${r.f}:${r.a}</span><span>` +
     (w ? `${t("против:")} <b>${esc(nm(r.vs))}</b>` : `<b>${esc(nm(r.me))}</b> – ${esc(nm(r.vs))}`) +
-    `<small>${day(r.g.date)}${r.g.cup ? " · " + esc(cn(r.g.cup)) : ""}</small></span></li>`).join("") || `<li style="display:block">${t("Игр пока нет.")}</li>`;
+    `<small>${day(r.g.date)}${r.g.cup ? " · " + esc(cn(r.g.cup)) : ""}</small></span></li>`).join("") || `<li style="display:block">${t("Побед пока нет.")}</li>`;
 }
 function names() { $("na").textContent = nm($("ta").value); $("nb").textContent = nm($("tb").value); }
 
