@@ -44,7 +44,9 @@ form select { width: 100%; }
 .hero { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 14px; margin-bottom: 8px; }
 #total table { border-collapse: separate; border-spacing: 0 6px; }
 #total th, #total td { padding: 10px 5px; }
-#total th { background: #14396b; color: #fff; border: 0; }
+#total th { border: solid #6f8fb8; border-width: 2px 0; }
+#total th:first-child { border-left-width: 2px; }
+#total th:last-child { border-right-width: 2px; }
 #total td { border: 0; background: #dfeaf7; color: #14202e; }
 #total tr > :first-child { border-radius: 10px 0 0 10px; }
 #total tr > :last-child { border-radius: 0 10px 10px 0; }
