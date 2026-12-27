@@ -15,12 +15,17 @@ th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: ce
 th:nth-child(2), td:nth-child(2) { text-align: left; font-weight: 600; }
 tbody tr:first-child td:first-child { color: var(--accent); font-weight: 700; }
 li { padding: 4px 0; }
+details { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; padding: 14px 4px; font-weight: 600; font-size: 1.1rem; }
 </style>
 </head>
 <body>
 <h1>Турнирная таблица</h1>
-<div id="app"></div>
+<h2>Итоговая таблица</h2>
+<div id="total"></div>
 <p><small>И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка.</small></p>
+<h2>По датам</h2>
+<div id="days"></div>
 <script>
 // Новый день – новая запись; новый матч – новая строка в списке дня.
 const DAYS = [
@@ -48,10 +53,10 @@ function table(games) {
     `</tbody></table></div>`;
 }
 const day = d => new Date(d + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-let html = DAYS.length > 1 ? `<h2>Все дни</h2>` + table(DAYS.flatMap(d => d.games)) : "";
-for (const d of [...DAYS].reverse())
-  html += `<h2>${day(d.date)}</h2>` + table(d.games) + `<ul>` + d.games.map(([x, y, a, b]) => `<li>${x} – ${y} ${a}:${b}</li>`).join("") + `</ul>`;
-document.getElementById("app").innerHTML = html;
+document.getElementById("total").innerHTML = table(DAYS.flatMap(d => d.games));
+document.getElementById("days").innerHTML = [...DAYS].reverse().map(d =>
+  `<details><summary>${day(d.date)}</summary>` + table(d.games) +
+  `<ul>` + d.games.map(([x, y, a, b]) => `<li>${x} – ${y} ${a}:${b}</li>`).join("") + `</ul></details>`).join("");
 </script>
 </body>
 </html>
