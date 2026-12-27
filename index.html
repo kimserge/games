@@ -130,7 +130,7 @@ footer span { padding: 6px 0; opacity: .75; }
 <section id="t-table">
   <h2 id="ttitle">Итоговая таблица</h2>
   <div id="total">Загрузка…</div>
-  <p><small>И – игры, В – победы, Н – ничьи, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка, за ничью 1. Матч: 3 тайма по 2 минуты.</small></p>
+  <p><small>И – игры, В – победы, Н – ничьи, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка, за ничью 1.</small></p>
   <div id="todo" hidden>
     <h2>Осталось сыграть</h2>
     <p id="prog"></p>
@@ -209,7 +209,7 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "2.1", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "2.2", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
@@ -220,8 +220,8 @@ const FR = {
   "Команды": "Équipes", "Изменить название": "Renommer une équipe", "Сохранить название": "Enregistrer le nom", "Команда для переименования": "Équipe à renommer", "+ Турнир": "+ Tournoi",
   "Показать": "Afficher", "Загрузка…": "Chargement…", "Сводная: все игры": "Général : tous les matchs",
   "Итоговая таблица": "Classement", "Сводная таблица": "Classement général", "Итоговая таблица турнира": "Classement du tournoi",
-  "И – игры, В – победы, Н – ничьи, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка, за ничью 1. Матч: 3 тайма по 2 минуты.":
-    "J – matchs joués, V – victoires, N – nuls, D – défaites, Buts – marqués–encaissés, +/− – différence, Pts – points. Victoire : 2 points, nul : 1. Match : 3 périodes de 2 minutes.",
+  "И – игры, В – победы, Н – ничьи, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка, за ничью 1.":
+    "J – matchs joués, V – victoires, N – nuls, D – défaites, Buts – marqués–encaissés, +/− – différence, Pts – points. Victoire : 2 points, nul : 1.",
   "М": "Rg", "Команда": "Équipe", "И": "J", "В": "V", "Н": "N", "П": "D", "Ш": "Buts", "О": "Pts",
   "По датам": "Par date", "Календарь игр": "Calendrier des matchs", "Предыдущий месяц": "Mois précédent", "Следующий месяц": "Mois suivant",
   "Нажмите на выделенный день, чтобы увидеть игры.": "Touchez un jour en couleur pour voir les matchs.",
