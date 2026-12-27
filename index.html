@@ -68,11 +68,22 @@ form select { width: 100%; }
 .card small { display: block; opacity: .8; }
 #pick label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 #pick input { width: 22px; min-height: 22px; height: 22px; accent-color: var(--accent); }
+@media (max-width: 380px) { th, td { padding: 10px 4px; } }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.pair label { font-size: .85rem; }
+.pair input { width: 100%; font-size: 1rem; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 1rem; }
+.top h1 { margin: 0; }
+.lang { display: flex; flex: none; }
+.lang button { padding: 4px 10px; font-size: .9rem; }
+.lang button:first-child { border-radius: 8px 0 0 8px; }
+.lang button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.lang button[aria-pressed=true] { background: #14396b; border-color: #14396b; color: #fff; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<h1>Гусиный хоккей</h1>
+<div class="top"><h1>Гусиный хоккей</h1><div class="lang" id="lang"><button data-lang="ru" lang="ru" aria-label="Русский">РУС</button><button data-lang="fr" lang="fr" aria-label="Français">FR</button></div></div>
 <img class="hero" src="field.jpg" alt="Поле настольного хоккея">
 <nav role="tablist">
   <button role="tab" data-tab="table" aria-selected="true">Таблица</button>
@@ -119,7 +130,8 @@ form select { width: 100%; }
 <section id="t-team" hidden>
   <form id="team">
     <h2>Новая команда</h2>
-    <p><input id="name" maxlength="30" required placeholder="Название команды" aria-label="Название команды" style="width:100%"></p>
+    <p><small>Напишите название на двух языках. Если знаете только одно, второе оставьте пустым.</small></p>
+    <div class="pair"><label><span>По-русски</span><input id="name" maxlength="30"></label><label><span>По-французски</span><input id="namefr" maxlength="30"></label></div>
     <button class="main">Добавить команду</button>
   </form>
 </section>
@@ -136,12 +148,55 @@ form select { width: 100%; }
     <p><input id="cdate" type="date" required aria-label="Дата турнира" style="width:100%"></p>
     <h3>Кто играет</h3>
     <div id="pick"></div>
-    <p><input id="cnew" maxlength="200" placeholder="Новые команды через запятую" aria-label="Новые команды через запятую" style="width:100%"></p>
+    <h3>Новые команды</h3>
+    <div id="cnew"><div class="pair"><label><span>По-русски</span><input class="nru" maxlength="30"></label><label><span>По-французски</span><input class="nfr" maxlength="30"></label></div></div>
+    <p><button type="button" id="more">Ещё одна команда</button></p>
     <button class="main">Создать турнир</button>
   </form>
 </section>
 
 <script>
+// Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
+const FR = {
+  "Гусиный хоккей": "Hockey des oies", "Поле настольного хоккея": "Table de hockey",
+  "Таблица": "Classement", "Календарь": "Calendrier", "Турниры": "Tournois", "+ Игра": "+ Match", "+ Команда": "+ Équipe", "+ Турнир": "+ Tournoi",
+  "Показать": "Afficher", "Загрузка…": "Chargement…", "Сводная: все игры": "Général : tous les matchs",
+  "Итоговая таблица": "Classement", "Сводная таблица": "Classement général", "Итоговая таблица турнира": "Classement du tournoi",
+  "И – игры, В – победы, П – поражения, Ш – шайбы (забитые–пропущенные), +/− – разница, О – очки. За победу 2 очка. Матч: 3 тайма по 2 минуты.":
+    "J – matchs joués, V – victoires, D – défaites, Buts – marqués–encaissés, +/− – différence, Pts – points. Victoire : 2 points. Match : 3 périodes de 2 minutes.",
+  "М": "Rg", "Команда": "Équipe", "И": "J", "В": "V", "П": "D", "Ш": "Buts", "О": "Pts",
+  "По датам": "Par date", "Календарь игр": "Calendrier des matchs", "Предыдущий месяц": "Mois précédent", "Следующий месяц": "Mois suivant",
+  "Нажмите на выделенный день, чтобы увидеть игры.": "Touchez un jour en couleur pour voir les matchs.",
+  "Пн": "Lun", "Вт": "Mar", "Ср": "Mer", "Чт": "Jeu", "Пт": "Ven", "Сб": "Sam", "Вс": "Dim", "игр:": "matchs :", "Игр:": "Matchs :",
+  "Новая игра": "Nouveau match", "Дата": "Date", "Первая команда": "Première équipe", "Вторая команда": "Deuxième équipe",
+  "Счёт: первая команда": "Score : première équipe", "Счёт: вторая команда": "Score : deuxième équipe",
+  "Счёт по таймам (необязательно)": "Score par période (facultatif)", "1 тайм": "1re période", "2 тайм": "2e période", "3 тайм": "3e période",
+  "3 тайма по 2 минуты. Итог посчитается сам.": "3 périodes de 2 minutes. Le total se calcule tout seul.", "Сохранить игру": "Enregistrer le match",
+  "Без турнира. Чтобы записать игру в турнир, выберите его выше.": "Hors tournoi. Pour un match de tournoi, choisissez le tournoi ci-dessus.",
+  "Игра попадёт в турнир «%» и в сводную.": "Le match comptera pour le tournoi « % » et le classement général.",
+  "Новая команда": "Nouvelle équipe", "Добавить команду": "Ajouter l’équipe",
+  "Все турниры": "Tous les tournois", "Новый турнир": "Nouveau tournoi", "Название турнира": "Nom du tournoi", "Дата турнира": "Date du tournoi",
+  "Кто играет": "Qui joue ?", "Новые команды": "Nouvelles équipes", "По-русски": "En russe", "По-французски": "En français", "Ещё одна команда": "Encore une équipe",
+  "Напишите название на двух языках. Если знаете только одно, второе оставьте пустым.": "Écrivez le nom dans les deux langues. Si vous n’en connaissez qu’une, laissez l’autre vide.",
+  "Напишите название команды.": "Écrivez le nom de l’équipe.", "Создать турнир": "Créer le tournoi",
+  "Турниров пока нет. Создайте первый во вкладке «+ Турнир».": "Pas encore de tournoi. Créez le premier dans l’onglet « + Tournoi ».",
+  "Удалить или исправить игру": "Supprimer ou corriger un match",
+  "Сохраняю…": "Enregistrement…", "Сохранено": "Enregistré", "Нет связи. Попробуйте ещё раз.": "Pas de connexion. Réessayez.",
+  "Отправлено, но в таблице пока не видно. Обновите страницу через минуту, прежде чем отправлять ещё раз.": "Envoyé, mais pas encore visible. Actualisez la page dans une minute avant de renvoyer.",
+  "Выберите две разные команды.": "Choisissez deux équipes différentes.", "Такая команда уже есть.": "Cette équipe existe déjà.",
+  "Турнир с таким названием уже есть.": "Un tournoi porte déjà ce nom.", "Выберите хотя бы две команды.": "Choisissez au moins deux équipes.",
+  "Не все игры загрузились. Обновите страницу.": "Certains matchs n’ont pas été chargés. Actualisez la page."
+};
+// Французские названия первых команд. У новых они хранятся в таблице ответов.
+const TEAMS_FR = { "Гуси": "Oies", "Хрюшки": "Cochons", "Чайник": "Théière", "Утки": "Canards" };
+let teamFr = new Map(Object.entries(TEAMS_FR));
+const nm = x => lang === "fr" && teamFr.get(x) || x;
+let lang = new URLSearchParams(location.search).get("lang");
+try { lang = lang || localStorage.getItem("lang"); } catch {}
+if (lang !== "fr") lang = "ru";
+const t = x => lang === "fr" && Object.hasOwn(FR, x) ? FR[x] : x;
+const loc = () => lang === "fr" ? "fr-FR" : "ru-RU";
+
 // Новые игры и команды идут в Google Форму, а читаются из её таблицы ответов.
 // Старые игры лежат в data.json. Ошибочную запись удаляют в таблице ответов.
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLScAvmKDAElG9kRMLzzs1zjgMX8HK6GJHbp7b8PEZRezMKNxsQ/formResponse";
@@ -153,14 +208,14 @@ const $ = id => document.getElementById(id);
 let base = { name: "Сводная: все игры", teams: [], games: [] }, data = base, cups = [], known = [], current = saved(), lines = [], view = null, tab = "table", picked = null;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const day = d => new Date(d + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+const day = d => new Date(d + "T12:00:00").toLocaleDateString(loc(), { day: "numeric", month: "long", year: "numeric" });
 const pad = n => String(n).padStart(2, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const say = t => { $("msg").textContent = t; $("msg").hidden = !t; };
+const say = x => { $("msg").textContent = t(x); $("msg").hidden = !x; };
 
 function table(games, teams = []) {
-  const t = {};
-  const row = n => t[n] ??= { n, g: 0, w: 0, l: 0, f: 0, a: 0, p: 0 };
+  const all = {};
+  const row = n => all[n] ??= { n, g: 0, w: 0, l: 0, f: 0, a: 0, p: 0 };
   teams.forEach(row);
   const add = (n, f, a) => {
     const r = row(n);
@@ -168,21 +223,21 @@ function table(games, teams = []) {
     if (f > a) { r.w++; r.p += 2; } else if (f < a) r.l++; else r.p++;
   };
   games.forEach(g => { add(g.a, g.sa, g.sb); add(g.b, g.sb, g.sa); });
-  const rows = Object.values(t).sort((x, y) => y.p - x.p || (y.f - y.a) - (x.f - x.a) || y.f - x.f);
+  const rows = Object.values(all).sort((x, y) => y.p - x.p || (y.f - y.a) - (x.f - x.a) || y.f - x.f);
   const diff = d => d > 0 ? "+" + d : d < 0 ? "−" + -d : "0";
-  return `<div class="scroll"><table><thead><tr><th>М</th><th>Команда</th><th>И</th><th>В</th><th>П</th><th>Ш</th><th>+/−</th><th>О</th></tr></thead><tbody>` +
-    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.f}–${r.a}</td><td>${diff(r.f - r.a)}</td><td><b>${r.p}</b></td></tr>`).join("") +
+  return `<div class="scroll"><table><thead><tr>${["М", "Команда", "И", "В", "П", "Ш", "+/−", "О"].map(h => `<th>${t(h)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(nm(r.n))}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.f}–${r.a}</td><td>${diff(r.f - r.a)}</td><td><b>${r.p}</b></td></tr>`).join("") +
     `</tbody></table></div>`;
 }
 
 function drawCalendar() {
   const y = view.getFullYear(), m = view.getMonth();
-  $("month").textContent = view.toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
-  let h = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map(w => `<span class="wd">${w}</span>`).join("");
+  $("month").textContent = view.toLocaleDateString(loc(), { month: "long", year: "numeric" });
+  let h = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map(w => `<span class="wd">${t(w)}</span>`).join("");
   h += "<span></span>".repeat((new Date(y, m, 1).getDay() + 6) % 7);
   for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
     const date = `${y}-${pad(m + 1)}-${pad(d)}`, n = data.games.filter(g => g.date === date).length;
-    h += n ? `<button data-date="${date}" aria-label="${day(date)}, игр: ${n}">${d}</button>` : `<span>${d}</span>`;
+    h += n ? `<button data-date="${date}" aria-label="${day(date)}, ${t("игр:")} ${n}">${d}</button>` : `<span>${d}</span>`;
   }
   $("cal").innerHTML = h;
 }
@@ -191,10 +246,10 @@ const score = g => `${+g.sa}:${+g.sb}` + (g.p ? ` <span class="pp">(${g.p.map(([
 function dayHtml(d) {
   const list = data.games.filter(g => g.date === d);
   return table(list) + "<ul>" +
-    list.map(g => `<li>${esc(g.a)} – ${esc(g.b)} ${score(g)}${g.cup && data.main ? `<br><small class="pp">${esc(g.cup)}</small>` : ""}</li>`).join("") + `</ul><p><a href="${EDIT}" target="_blank" rel="noopener"><small>Удалить или исправить игру</small></a></p>`;
+    list.map(g => `<li>${esc(nm(g.a))} – ${esc(nm(g.b))} ${score(g)}${g.cup && data.main ? `<br><small class="pp">${esc(g.cup)}</small>` : ""}</li>`).join("") + `</ul><p><a href="${EDIT}" target="_blank" rel="noopener"><small>${t("Удалить или исправить игру")}</small></a></p>`;
 }
 function drawPicked() {
-  $("picked").innerHTML = picked && data.games.some(g => g.date === picked) ? `<h3>${day(picked)}</h3>` + dayHtml(picked) : "<p>Нажмите на выделенный день, чтобы увидеть игры.</p>";
+  $("picked").innerHTML = picked && data.games.some(g => g.date === picked) ? `<h3>${day(picked)}</h3>` + dayHtml(picked) : `<p>${t("Нажмите на выделенный день, чтобы увидеть игры.")}</p>`;
 }
 function show() {
   for (const t of ["table", "calendar", "list", "game", "team", "cup"]) $("t-" + t).hidden = t !== tab;
@@ -210,20 +265,20 @@ function draw() {
   if (!view) { const l = dates[0] ? new Date(dates[0] + "T12:00:00") : new Date(); view = new Date(l.getFullYear(), l.getMonth(), 1); }
   drawCalendar(); drawPicked();
   const a = $("ta").value, b = $("tb").value;
-  $("ta").innerHTML = $("tb").innerHTML = data.teams.map(t => `<option>${esc(t)}</option>`).join("");
+  $("ta").innerHTML = $("tb").innerHTML = data.teams.map(x => `<option value="${esc(x)}">${esc(nm(x))}</option>`).join("");
   $("ta").value = data.teams.includes(a) ? a : data.teams[0];
   $("tb").value = data.teams.includes(b) ? b : data.teams[1];
-  $("which").innerHTML = cups.map(c => `<option>${esc(c.name)}</option>`).join("");
+  $("which").innerHTML = cups.map(c => `<option value="${esc(c.name)}">${esc(c.main ? t(c.name) : c.name)}</option>`).join("");
   $("which").value = data.name;
-  $("ttitle").textContent = data.main ? "Сводная таблица" : "Итоговая таблица турнира";
-  $("gcup").textContent = data.main ? "Без турнира. Чтобы записать игру в турнир, выберите его выше." : "Игра попадёт в турнир «" + data.name + "» и в сводную.";
+  $("ttitle").textContent = t(data.main ? "Сводная таблица" : "Итоговая таблица турнира");
+  $("gcup").textContent = data.main ? t("Без турнира. Чтобы записать игру в турнир, выберите его выше.") : t("Игра попадёт в турнир «%» и в сводную.").replace("%", () => data.name);
   $("list").innerHTML = cups.map((c, i) => ({ c, i })).filter(x => !x.c.main).sort((x, y) => (y.c.date || "").localeCompare(x.c.date || "") || y.i - x.i).map(({ c, i }) =>
-    `<button class="card${c === data ? " on" : ""}" data-i="${i}"><b>${esc(c.name)}</b><small>${c.date ? day(c.date) + " · " : ""}Игр: ${c.games.length}</small><small>${esc(c.teams.join(", "))}</small></button>`).join("") || "<p>Турниров пока нет. Создайте первый во вкладке «+ Турнир».</p>";
+    `<button class="card${c === data ? " on" : ""}" data-i="${i}"><b>${esc(c.name)}</b><small>${c.date ? day(c.date) + " · " : ""}${t("Игр:")} ${c.games.length}</small><small>${esc(c.teams.map(nm).join(", "))}</small></button>`).join("") || `<p>${t("Турниров пока нет. Создайте первый во вкладке «+ Турнир».")}</p>`;
   const on = new Set([...document.querySelectorAll("#pick input:checked")].map(x => x.value));
-  $("pick").innerHTML = known.map(t => `<label><input type="checkbox" value="${esc(t)}"${on.has(t) ? " checked" : ""}>${esc(t)}</label>`).join("");
+  $("pick").innerHTML = known.map(x => `<label><input type="checkbox" value="${esc(x)}"${on.has(x) ? " checked" : ""}>${esc(nm(x))}</label>`).join("");
   names(); show();
 }
-function names() { $("na").textContent = $("ta").value; $("nb").textContent = $("tb").value; }
+function names() { $("na").textContent = nm($("ta").value); $("nb").textContent = nm($("tb").value); }
 
 function csv(t) {
   const rows = [[""]]; let q = false;
@@ -238,17 +293,18 @@ function csv(t) {
   return rows;
 }
 // Строки таблицы ответов:
-// турнир | Кубок | 2026-12-27 | Гуси, Утки
-// команда | Утки | Кубок
+// турнир | Кубок | 2026-12-27 | Гуси, Ёжики / Hérissons
+// команда | Ёжики | Кубок | Hérissons
 // игра | 2026-12-27 | Гуси | Утки | 5:0 | 2:0, 1:0, 2:0 | Кубок
 // Сводная собирает все игры, с турниром и без. Нет строки турнира – нет и его игр.
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const isDate = d => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d || "");
 function merge() {
-  known = [];
-  const add = (c, raw) => {
+  known = []; teamFr = new Map(Object.entries(TEAMS_FR));
+  const add = (c, raw, fr) => {
     const n = raw.slice(0, 30);
     let k = known.find(t => same(t, n)); if (!k) known.push(k = n);
+    if (fr) teamFr.set(k, fr.slice(0, 30));
     if (!c.teams.includes(k)) c.teams.push(k);
     return k;
   };
@@ -259,12 +315,12 @@ function merge() {
   const rows = lines.map(l => l.split("|").map(x => x.trim()));
   for (const p of rows) if (p[0] === "турнир" && p[1] && isDate(p[2]) && !cups.some(c => same(c.name, p[1]))) {
     const c = { name: p[1].slice(0, 40), date: p[2], teams: [], games: [] };
-    (p[3] || "").split(",").map(x => x.trim()).filter(Boolean).forEach(t => add(c, t));
+    (p[3] || "").split(",").map(x => x.trim()).filter(Boolean).forEach(x => { const [n, fr] = x.split("/").map(y => y.trim()); if (n) add(c, n, fr); });
     cups.push(c);
   }
   const cup = n => n ? cups.find(c => same(c.name, n)) : main;
   for (const p of rows) {
-    if (p[0] === "команда" && p[1] && cup(p[2])) add(cup(p[2]), p[1]);
+    if (p[0] === "команда" && p[1] && cup(p[2])) add(cup(p[2]), p[1], p[3]);
     const sc = pair(p[4]), c = cup(p[6]);
     if (p[0] !== "игра" || !c || !isDate(p[1]) || !p[2] || !p[3] || same(p[2], p[3]) || !sc) continue;
     const g = { date: p[1], a: add(c, p[2]), b: add(c, p[3]), sa: sc[0], sb: sc[1] };
@@ -305,7 +361,7 @@ async function send(line) {
   } catch { say("Нет связи. Попробуйте ещё раз."); return false; }
   finally { buttons.forEach(b => b.disabled = false); draw(); }
 }
-const clean = t => t.replace(/[|,\s]+/g, " ").trim();
+const clean = t => t.replace(/[|,\/\s]+/g, " ").trim();
 
 $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); drawCalendar(); };
 $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); drawCalendar(); };
@@ -316,13 +372,17 @@ $("list").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { tab 
 $("cup").onsubmit = async e => {
   e.preventDefault();
   const n = clean($("cname").value);
-  const teams = [...[...document.querySelectorAll("#pick input:checked")].map(x => x.value), ...$("cnew").value.split(",").map(clean).filter(Boolean)]
-    .filter((t, i, all) => all.findIndex(x => same(x, t)) === i);
+  // Если вписали уже известную команду, берём её, а не создаём вторую.
+  const fresh = [...document.querySelectorAll("#cnew .pair")].map(p => [clean(p.querySelector(".nru").value), clean(p.querySelector(".nfr").value)])
+    .filter(x => x[0] || x[1]).map(([ru, fr]) => existing(ru, fr) || (ru && fr ? `${ru} / ${fr}` : ru || fr));
+  const teams = [...[...document.querySelectorAll("#pick input:checked")].map(x => x.value), ...fresh]
+    .filter((x, i, all) => all.findIndex(y => same(x, y)) === i);
   if (!n) return;
   if (cups.some(c => same(c.name, n))) return say("Турнир с таким названием уже есть.");
   if (teams.length < 2) return say("Выберите хотя бы две команды.");
   if (await send(["турнир", n, $("cdate").value, teams.join(", ")].join(" | "))) {
-    $("cname").value = $("cnew").value = "";
+    $("cname").value = "";
+    document.querySelectorAll("#cnew .pair").forEach((p, i) => i ? p.remove() : p.querySelectorAll("input").forEach(x => { x.value = ""; }));
     document.querySelectorAll("#pick input").forEach(x => x.checked = false);
     if (cups.some(c => c.name === n)) { tab = "table"; choose(n); }
   }
@@ -348,12 +408,41 @@ $("game").onsubmit = async e => {
     view = new Date(+g.date.slice(0, 4), +g.date.slice(5, 7) - 1, 1); drawCalendar();
   }
 };
+const existing = (ru, fr) => known.find(k => [ru, fr].some(x => x && (same(k, x) || same(teamFr.get(k) || "", x))));
+$("more").onclick = () => {
+  const p = $("cnew").firstElementChild.cloneNode(true);
+  p.querySelectorAll("input").forEach(x => { x.value = ""; });
+  $("cnew").append(p); p.querySelector("input").focus();
+};
 $("team").onsubmit = async e => {
   e.preventDefault();
-  const n = clean($("name").value); if (!n) return;
-  if (data.teams.some(t => t.toLowerCase() === n.toLowerCase())) return say("Такая команда уже есть.");
-  if (await send("команда | " + n + (data.main ? "" : " | " + data.name))) $("name").value = "";
+  const ru = clean($("name").value), fr = clean($("namefr").value), old = existing(ru, fr);
+  if (!ru && !fr) return say("Напишите название команды.");
+  if (old && data.teams.includes(old)) return say("Такая команда уже есть.");
+  const line = ["команда", old || ru || fr, data.main ? "" : data.name, !old && ru ? fr : ""].join(" | ").replace(/[ |]+$/, "");
+  if (await send(line)) $("name").value = $("namefr").value = "";
 };
+
+// Постоянные надписи страницы запоминаем один раз и подставляем на нужном языке.
+const fixed = [];
+for (const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); w.nextNode();) {
+  const n = w.currentNode, x = n.data.trim();
+  if (Object.hasOwn(FR, x)) fixed.push(() => { n.data = t(x); });
+}
+for (const e of document.querySelectorAll("[placeholder], [aria-label], [alt]"))
+  for (const a of ["placeholder", "aria-label", "alt"]) { const x = e.getAttribute(a); if (x && Object.hasOwn(FR, x)) fixed.push(() => e.setAttribute(a, t(x))); }
+function translate() {
+  document.documentElement.lang = lang; document.title = t("Гусиный хоккей");
+  fixed.forEach(f => f());
+  document.querySelectorAll("#cnew .pair").forEach(p => p.querySelectorAll("span").forEach((x, i) => { x.textContent = t(i ? "По-французски" : "По-русски"); }));
+  document.querySelectorAll("#lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+}
+$("lang").onclick = e => {
+  if (!e.target.dataset.lang) return;
+  lang = e.target.dataset.lang; try { localStorage.setItem("lang", lang); } catch {}
+  say(""); translate(); if (cups.length) draw();
+};
+translate();
 
 (async () => {
   $("date").value = $("cdate").value = iso(new Date());
