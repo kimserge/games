@@ -253,7 +253,7 @@ footer span { padding: 6px 0; opacity: .75; }
 
 <script>
 // Перевод: ключ – русский текст. Записи в таблице ответов всегда хранятся по-русски.
-const VERSION = "2.4", UPDATED = "2026-12-27"; // меняются при каждом обновлении сайта
+const VERSION = "2.5", UPDATED = "2026-12-28"; // меняются при каждом обновлении сайта
 const FR = {
   "Админ": "Admin", "Версия": "Version",
   "Гусиный хоккей": "Hockey des Goussoies", "Поле настольного хоккея": "Table de hockey",
@@ -383,6 +383,26 @@ function beep(freqs, long, at = 0) {
     o.connect(g).connect(a.destination); o.start(s); o.stop(s + long);
   }
 }
+// Судейский свисток с горошиной: два высоких тона с быстрой трелью и немного шума воздуха.
+function whistle(a = clock.audio, long = 0.75) {
+  if (!a) return;
+  const s = a.currentTime + 0.02, out = a.createGain(), pea = a.createGain(), trill = a.createOscillator(), depth = a.createGain(), bend = a.createGain();
+  out.gain.setValueAtTime(0.0001, s); out.gain.exponentialRampToValueAtTime(0.5, s + 0.03);
+  out.gain.setValueAtTime(0.5, s + long - 0.1); out.gain.exponentialRampToValueAtTime(0.0001, s + long);
+  pea.gain.value = 0.6; trill.frequency.value = 38; depth.gain.value = 0.35; bend.gain.value = 90;
+  trill.connect(depth).connect(pea.gain); trill.connect(bend);
+  for (const [f, v] of [[2850, 0.5], [3150, 0.4]]) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "triangle"; o.frequency.value = f; g.gain.value = v; bend.connect(o.frequency);
+    o.connect(g).connect(pea); o.start(s); o.stop(s + long);
+  }
+  const b = a.createBuffer(1, Math.ceil(a.sampleRate * long), a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const air = a.createBufferSource(), band = a.createBiquadFilter(), ag = a.createGain();
+  air.buffer = b; band.type = "bandpass"; band.frequency.value = 3000; band.Q.value = 2; ag.gain.value = 0.25;
+  air.connect(band).connect(ag).connect(pea); pea.connect(out).connect(a.destination);
+  trill.start(s); trill.stop(s + long); air.start(s); air.stop(s + long);
+}
 async function awake() { // пока идёт таймер, экран не гаснет
   if (!running() || document.hidden || !navigator.wakeLock || (clock.lock && !clock.lock.released)) return;
   try { const l = await navigator.wakeLock.request("screen"); if (running()) clock.lock = l; else l.release(); } catch {}
@@ -406,7 +426,7 @@ function startClock() {
   if (clock.left <= 0) clock.left = clock.mins * 60000;
   try {
     if (navigator.audioSession) navigator.audioSession.type = "playback"; // слышно и в беззвучном режиме iPhone
-    clock.audio ??= new (window.AudioContext || window.webkitAudioContext)(); clock.audio.resume();
+    clock.audio ??= new (window.AudioContext || window.webkitAudioContext)(); clock.audio.resume(); whistle();
   } catch {}
   clock.until = Date.now() + clock.left; clock.sec = -1;
   clock.tick = setInterval(step, 100); awake(); drawClock();
